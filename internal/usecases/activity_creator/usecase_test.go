@@ -125,7 +125,7 @@ func TestExecute_Validation(t *testing.T) {
 				"33333333-3333-3333-3333-333333333333", "44444444-4444-4444-4444-444444444444", "55555555-5555-5555-5555-555555555555"}
 		},
 		"age too low":      func(a *domain.Activity) { a.MinAge = 1 },
-		"age too high":     func(a *domain.Activity) { a.MaxAge = 7 },
+		"age too high":     func(a *domain.Activity) { a.MaxAge = domain.MaxActivityAge + 1 },
 		"age inverted":     func(a *domain.Activity) { a.MinAge, a.MaxAge = 5, 3 },
 		"zero duration":    func(a *domain.Activity) { a.DurationMinutes = 0 },
 		"too long session": func(a *domain.Activity) { a.DurationMinutes = 61 },

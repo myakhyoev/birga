@@ -31,7 +31,7 @@ type fakeChildren struct {
 }
 
 func (f fakeChildren) GetForParent(_ context.Context, id, _ string) (domain.Child, error) {
-	return domain.Child{ID: id, AgeMonths: 108, GoalIDs: f.goals}, f.err
+	return domain.Child{ID: id, AgeMonths: domain.MaxChildAgeMonths, GoalIDs: f.goals}, f.err
 }
 
 // fakePlans serves a catalogue of n activities a0..a(n-1) and keeps one current plan.
@@ -147,7 +147,7 @@ func TestExecute_FirstPlanRotatesGoals(t *testing.T) {
 	}
 
 	// The age is clamped to the activity range and the child's goals are preferred.
-	if pk := f.picks[0]; pk.Age != domain.MaxChildAge || len(pk.ChildGoalIDs) != 3 || *pk.GoalID != "A" {
+	if pk := f.picks[0]; pk.Age != domain.MaxActivityAge || len(pk.ChildGoalIDs) != 3 || *pk.GoalID != "A" {
 		t.Fatalf("pick: %+v", pk)
 	}
 }

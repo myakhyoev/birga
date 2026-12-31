@@ -106,7 +106,7 @@ func validate(upd domain.ActivityUpdate) error {
 		return errs.Errf(errs.ErrValidation, "goal_ids must hold 1 to %d goal ids", domain.MaxActivityGoals)
 	case !validAges(upd.MinAge, upd.MaxAge):
 		return errs.Errf(errs.ErrValidation, "age range must be within %d..%d and min_age <= max_age",
-			domain.MinChildAge, domain.MaxChildAge)
+			domain.MinChildAge, domain.MaxActivityAge)
 	case upd.DurationMinutes != nil &&
 		(*upd.DurationMinutes <= 0 || *upd.DurationMinutes > domain.MaxActivityDurationMinutes):
 		return errs.Errf(errs.ErrValidation, "duration_minutes must be between 1 and %d", domain.MaxActivityDurationMinutes)
@@ -130,7 +130,7 @@ func isBlank(s *string) bool { return s != nil && *s == "" }
 
 // validAges checks the ages that are set; comparing with stored values is left to the database check.
 func validAges(minAge, maxAge *int) bool {
-	inRange := func(a *int) bool { return a == nil || (*a >= domain.MinChildAge && *a <= domain.MaxChildAge) }
+	inRange := func(a *int) bool { return a == nil || (*a >= domain.MinChildAge && *a <= domain.MaxActivityAge) }
 
 	return inRange(minAge) && inRange(maxAge) && (minAge == nil || maxAge == nil || *minAge <= *maxAge)
 }

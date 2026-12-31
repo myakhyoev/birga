@@ -57,7 +57,7 @@ func TestExecute_Validation(t *testing.T) {
 	for name, f := range map[string]domain.ActivityFilter{
 		"bad goal id":  {GoalID: "motor"},
 		"age too low":  {Age: 1},
-		"age too high": {Age: 9},
+		"age too high": {Age: domain.MaxActivityAge + 1},
 		"bad status":   {Status: "archived"},
 		"long search":  {Search: strings.Repeat("я", domain.MaxActivitySearchLength+1)},
 	} {

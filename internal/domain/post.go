@@ -33,7 +33,7 @@ type Post struct {
 	QuestionsRu  string
 	QuestionsEn  string
 	Status       string
-	// Source is where the video comes from: SourceTest, SourceAdmin, SourceHarvard or SourceAI.
+	// Source is where the video comes from: SourceTest, SourceAdmin, SourceHarvard, SourceAI or SourceArabboy.
 	Source string
 	// Locked is set on app lists for a free-plan user: the post was never their daily video.
 	Locked    bool

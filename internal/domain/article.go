@@ -41,7 +41,7 @@ type Article struct {
 	// TopicID is the optional topic tag; nil means none.
 	TopicID *string
 	Status  string
-	// Source is where the article comes from: SourceTest, SourceAdmin, SourceHarvard or SourceAI.
+	// Source is where the article comes from: SourceTest, SourceAdmin, SourceHarvard, SourceAI or SourceArabboy.
 	Source    string
 	CreatedAt time.Time
 	UpdatedAt time.Time

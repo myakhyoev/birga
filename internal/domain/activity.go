@@ -8,6 +8,14 @@ const (
 	MaxChildAge = 6
 )
 
+// MaxActivityAge is the oldest age, in years, an activity can be made for. It is above MaxChildAge
+// (articles, videos and tips stop there) because parents can add children up to 12 years old.
+const MaxActivityAge = 10
+
+// ActivityAge is the age, in years, used to pick activities for a child: the child's whole years
+// clamped to MinChildAge..MaxActivityAge.
+func ActivityAge(years int) int { return min(max(years, MinChildAge), MaxActivityAge) }
+
 // Activity is one short, adult-led offline activity.
 type Activity struct {
 	ID              string
@@ -27,7 +35,7 @@ type Activity struct {
 	HarderRu        string
 	HarderEn        string
 	Difficulty      string   // DifficultyEasy, DifficultyNormal or DifficultyDifficult
-	Source          string   // where the activity comes from: SourceTest, SourceAdmin, SourceHarvard or SourceAI
+	Source          string   // where the activity comes from: SourceTest, SourceAdmin, SourceHarvard, SourceAI or SourceArabboy
 	PhotoID         *string  // picture of the activity, a media id; nil means none
 	GoalIDs         []string // ids of the goals table rows the activity serves, at least one
 	MinAge          int

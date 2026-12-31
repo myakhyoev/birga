@@ -58,8 +58,8 @@ func (uc *UseCase) Execute(ctx context.Context, f domain.ActivityFilter) ([]doma
 		return nil, 0, errs.Errf(errs.ErrValidation, "goal_id must be a goal id (UUID), got %q", f.GoalID)
 	}
 
-	if f.Age != 0 && (f.Age < domain.MinChildAge || f.Age > domain.MaxChildAge) {
-		return nil, 0, errs.Errf(errs.ErrValidation, "age must be between %d and %d", domain.MinChildAge, domain.MaxChildAge)
+	if f.Age != 0 && (f.Age < domain.MinChildAge || f.Age > domain.MaxActivityAge) {
+		return nil, 0, errs.Errf(errs.ErrValidation, "age must be between %d and %d", domain.MinChildAge, domain.MaxActivityAge)
 	}
 
 	return uc.repo.List(ctx, f)

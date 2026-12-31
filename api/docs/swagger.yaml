@@ -146,12 +146,12 @@ definitions:
         type: string
       max_age:
         example: 5
-        maximum: 6
+        maximum: 10
         minimum: 2
         type: integer
       min_age:
         example: 3
-        maximum: 6
+        maximum: 10
         minimum: 2
         type: integer
       photo_id:
@@ -163,6 +163,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: admin
         type: string
       title_en:
@@ -214,6 +215,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: admin
         type: string
       status:
@@ -337,6 +339,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: admin
         type: string
       status:
@@ -777,12 +780,12 @@ definitions:
         type: string
       max_age:
         example: 5
-        maximum: 6
+        maximum: 10
         minimum: 2
         type: integer
       min_age:
         example: 3
-        maximum: 6
+        maximum: 10
         minimum: 2
         type: integer
       photo_id:
@@ -795,6 +798,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: harvard
         type: string
       title_en:
@@ -843,6 +847,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: harvard
         type: string
       status:
@@ -950,6 +955,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: harvard
         type: string
       status:
@@ -1178,13 +1184,14 @@ definitions:
         example: /v1/media/5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a
         type: string
       source:
-        description: 'Source is where the activity comes from: test, admin, harvard
-          or ai.'
+        description: 'Source is where the activity comes from: test, admin, harvard,
+          ai or arabboy.'
         enum:
         - test
         - admin
         - harvard
         - ai
+        - arabboy
         example: admin
         type: string
       title_en:
@@ -1289,6 +1296,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: admin
         type: string
       status:
@@ -2046,6 +2054,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: admin
         type: string
       status:
@@ -2497,6 +2506,7 @@ definitions:
         - admin
         - harvard
         - ai
+        - arabboy
         example: admin
         type: string
       status:
@@ -2671,7 +2681,7 @@ paths:
   /v1/activities:
     get:
       parameters:
-      - description: child age in years (2..6)
+      - description: child age in years (2..10)
         in: query
         name: age
         type: integer
@@ -2828,7 +2838,7 @@ paths:
   /v1/admin/activities:
     get:
       parameters:
-      - description: child age in years (2..6)
+      - description: child age in years (2..10)
         in: query
         name: age
         type: integer
@@ -2862,6 +2872,7 @@ paths:
         - admin
         - harvard
         - ai
+        - arabboy
         in: query
         name: source
         type: string
@@ -2913,10 +2924,10 @@ paths:
         - title/description are required in both Uzbek (uz) and Russian (ru)
         - goal_ids lists 1 to 5 goals the activity serves, ids from GET /v1/goals; each must be an
         active goal (422), repeats are stored once
-        - min_age/max_age are child ages in years, within 2..6
+        - min_age/max_age are child ages in years, within 2..10
         - main_idea_uz/ru/en are optional (the "Katta g'oya" box); empty hides the box in the app
         - difficulty is easy, normal or difficult (default normal); plans pick normal ones first
-        - source is where the activity comes from: test, admin, harvard or ai (default admin)
+        - source is where the activity comes from: test, admin, harvard, ai or arabboy (default admin)
         - photo_id is an optional picture, an id from POST /v1/media or /v1/admin/media (422 if unknown)
       parameters:
       - description: activity
@@ -3119,6 +3130,7 @@ paths:
         - admin
         - harvard
         - ai
+        - arabboy
         in: query
         name: source
         type: string
@@ -3189,7 +3201,7 @@ paths:
         - photo_id is an optional id from POST /v1/media (422 if unknown)
         - expected_read_time is in minutes (1..60); min_age/max_age are child ages within 2..6
         - status is published, in_review or unpublished; omitted means in_review. Only published articles reach the app
-        - source is where it comes from: test, admin, harvard or ai; omitted means admin
+        - source is where it comes from: test, admin, harvard, ai or arabboy; omitted means admin
       parameters:
       - description: article
         in: body
@@ -3928,6 +3940,7 @@ paths:
         - admin
         - harvard
         - ai
+        - arabboy
         in: query
         name: source
         type: string
@@ -4001,7 +4014,7 @@ paths:
         - duration is in minutes, a decimal (4.2 = 4:12), more than 0 and at most 600
         - min_age/max_age are child ages within 2..6
         - status is published, in_review or unpublished; omitted means in_review. Only published posts reach the app
-        - source is where it comes from: test, admin, harvard or ai; omitted means admin
+        - source is where it comes from: test, admin, harvard, ai or arabboy; omitted means admin
       parameters:
       - description: post
         in: body
