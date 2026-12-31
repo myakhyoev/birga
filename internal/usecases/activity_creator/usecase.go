@@ -102,9 +102,9 @@ func validate(a domain.Activity) error {
 		return errs.Errf(errs.ErrValidation, "description_uz, description_ru and description_en are required")
 	case len(a.GoalIDs) == 0 || len(a.GoalIDs) > domain.MaxActivityGoals:
 		return errs.Errf(errs.ErrValidation, "goal_ids must hold 1 to %d goal ids", domain.MaxActivityGoals)
-	case a.MinAge < domain.MinChildAge || a.MaxAge > domain.MaxChildAge || a.MinAge > a.MaxAge:
+	case a.MinAge < domain.MinChildAge || a.MaxAge > domain.MaxActivityAge || a.MinAge > a.MaxAge:
 		return errs.Errf(errs.ErrValidation, "age range must be within %d..%d and min_age <= max_age",
-			domain.MinChildAge, domain.MaxChildAge)
+			domain.MinChildAge, domain.MaxActivityAge)
 	case a.DurationMinutes <= 0 || a.DurationMinutes > maxDurationMinutes:
 		return errs.Errf(errs.ErrValidation, "duration_minutes must be between 1 and %d", maxDurationMinutes)
 	case !domain.ValidDifficulty(a.Difficulty):

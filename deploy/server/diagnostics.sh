@@ -70,3 +70,9 @@ if psql "$POSTGRES_URL" -tAc "SELECT 1 FROM information_schema.columns WHERE tab
 else
 	echo "n/a (migration 000029 not applied)"
 fi
+
+echo "== active goals (id | uz | ru | en | live activities)"
+psql "$POSTGRES_URL" -tA -F ' | ' -c "SELECT g.id, g.name_uz, g.name_ru, g.name_en, (SELECT count(*) FROM activities a WHERE a.deleted_at IS NULL AND g.id = ANY(a.goal_ids)) FROM goals g WHERE g.deleted_at IS NULL ORDER BY g.created_at, g.id" 2>&1 | mask
+
+echo "== live activities by source (source | published | ages | count)"
+psql "$POSTGRES_URL" -tA -F ' | ' -c "SELECT source, is_published, min_age || '-' || max_age, count(*) FROM activities WHERE deleted_at IS NULL GROUP BY 1, 2, 3 ORDER BY 1, 2, 3" 2>&1 | mask

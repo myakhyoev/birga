@@ -61,7 +61,7 @@ func TestExecute_Validation(t *testing.T) {
 		"no goals":       {GoalIDs: []string{}},
 		"bad goal id":    {GoalIDs: []string{"motor"}},
 		"age too low":    {MinAge: ptr(1)},
-		"age too high":   {MaxAge: ptr(7)},
+		"age too high":   {MaxAge: ptr(domain.MaxActivityAge + 1)},
 		"min above max":  {MinAge: ptr(5), MaxAge: ptr(3)},
 		"zero duration":  {DurationMinutes: ptr(0)},
 		"long duration":  {DurationMinutes: ptr(61)},

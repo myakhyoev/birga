@@ -200,7 +200,7 @@ func TestAddExtra(t *testing.T) {
 			t.Fatalf("%+v %v", got, err)
 		}
 
-		if p := extras.picked; p.Age != domain.MaxChildAge || len(p.GoalIDs) != 1 || p.GoalIDs[0] != goalID || p.Difficulty != "" || len(p.ExcludeIDs) != 3 || p.ExcludeIDs[0] != planAct ||
+		if p := extras.picked; p.Age != 8 || len(p.GoalIDs) != 1 || p.GoalIDs[0] != goalID || p.Difficulty != "" || len(p.ExcludeIDs) != 3 || p.ExcludeIDs[0] != planAct ||
 			p.ExcludeIDs[1] != laterAct || p.ExcludeIDs[2] != draftAct {
 			t.Errorf("pick %+v", p)
 		}
@@ -263,7 +263,7 @@ func TestSimilar(t *testing.T) {
 		t.Errorf("by activity: %+v %v", acts.similar, err)
 	}
 
-	if _, err := uc.Similar(ctx, parentID, true, otherAct, childID, 2); err != nil || acts.similar.ChildID != childID || acts.similar.Age != domain.MaxChildAge || acts.similar.Limit != 2 ||
+	if _, err := uc.Similar(ctx, parentID, true, otherAct, childID, 2); err != nil || acts.similar.ChildID != childID || acts.similar.Age != 8 || acts.similar.Limit != 2 ||
 		len(acts.similar.ExcludeIDs) != 1 || acts.similar.ExcludeIDs[0] != laterAct {
 		t.Errorf("for child: %+v %v", acts.similar, err)
 	}
@@ -319,7 +319,7 @@ func TestChangeDifficulty(t *testing.T) {
 		}
 
 		p := extras.picked
-		if len(p.GoalIDs) != 1 || p.GoalIDs[0] != dayGoal || p.Difficulty != domain.DifficultyEasy || p.Age != domain.MaxChildAge ||
+		if len(p.GoalIDs) != 1 || p.GoalIDs[0] != dayGoal || p.Difficulty != domain.DifficultyEasy || p.Age != 8 ||
 			len(p.ExcludeIDs) != 4 || p.ExcludeIDs[0] != planAct || p.ExcludeIDs[2] != extraAct {
 			t.Errorf("pick %+v", p)
 		}

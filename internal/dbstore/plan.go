@@ -142,7 +142,8 @@ func (r *planRepo) Create(ctx context.Context, childID string, number int, start
 	return id, nil
 }
 
-// Pick returns one published activity for a plan day: within the child's age and not in
+// Pick returns one published activity for a plan day (a child older than MaxChildAge also gets the
+// activities that go up to it, after those made for the exact age): within the child's age and not in
 // ExcludeIDs. Activities serving the day's goal come first, then normal ones (not easy or
 // difficult), then those serving more of the child's goals, then the ones the child has not done
 // (or did longest ago); ties are broken per child and Seed. No match is ErrNoRecommendation.
@@ -157,15 +158,15 @@ func (r *planRepo) Pick(ctx context.Context, p domain.PlanPick) (domain.Activity
 			FROM activity_completions WHERE child_id = $1
 			GROUP BY activity_id
 		) done ON done.activity_id = a.id
-		WHERE a.is_published AND a.deleted_at IS NULL AND a.min_age <= $2 AND a.max_age >= $2
+		WHERE a.is_published AND a.deleted_at IS NULL AND a.min_age <= $2 AND a.max_age >= LEAST($2, $7)
 			AND NOT (a.id = ANY($3::uuid[]))
-		ORDER BY COALESCE($4::uuid = ANY(a.goal_ids), FALSE) DESC, a.difficulty = 'normal' DESC,
+		ORDER BY COALESCE($4::uuid = ANY(a.goal_ids), FALSE) DESC, a.difficulty = 'normal' DESC, a.max_age >= $2 DESC,
 			(SELECT COUNT(*) FROM unnest(a.goal_ids) g WHERE g = ANY($5::uuid[])) DESC,
 			done.last_on NULLS FIRST, md5(a.id::text || $1::text || $6::text)
 		LIMIT 1`
 
 	rows, err := r.store.sqlClientByCtx(ctx).Query(ctx, q,
-		p.ChildID, p.Age, nonNil(p.ExcludeIDs), p.GoalID, nonNil(p.ChildGoalIDs), p.Seed)
+		p.ChildID, p.Age, nonNil(p.ExcludeIDs), p.GoalID, nonNil(p.ChildGoalIDs), p.Seed, domain.MaxChildAge)
 	if err == nil {
 		var a dbActivity
 

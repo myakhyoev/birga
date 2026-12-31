@@ -69,11 +69,11 @@ type CreateActivityRequest struct {
 	HarderRu        string   `json:"harder_ru" example:"Сортируйте камни ещё и по размеру"`
 	HarderEn        string   `json:"harder_en" example:"Also sort the stones by size"`
 	Difficulty      string   `json:"difficulty" example:"normal" enums:"easy,normal,difficult"`
-	Source          string   `json:"source" example:"admin" enums:"test,admin,harvard,ai"`
+	Source          string   `json:"source" example:"admin" enums:"test,admin,harvard,ai,arabboy"`
 	PhotoID         *string  `json:"photo_id" example:"3f1d2c4b-8a9e-4b7c-9d2e-1a2b3c4d5e6f"`
 	GoalIDs         []string `json:"goal_ids" example:"2b6f0cc9-0f3e-4b1a-9a7e-5d8c3e2f1a00"`
-	MinAge          int      `json:"min_age" example:"3" minimum:"2" maximum:"6"`
-	MaxAge          int      `json:"max_age" example:"5" minimum:"2" maximum:"6"`
+	MinAge          int      `json:"min_age" example:"3" minimum:"2" maximum:"10"`
+	MaxAge          int      `json:"max_age" example:"5" minimum:"2" maximum:"10"`
 	DurationMinutes int      `json:"duration_minutes" example:"10" minimum:"1" maximum:"60"`
 	IsPublished     bool     `json:"is_published" example:"true"`
 }
@@ -83,10 +83,10 @@ type CreateActivityRequest struct {
 // @Description - title/description are required in both Uzbek (uz) and Russian (ru)
 // @Description - goal_ids lists 1 to 5 goals the activity serves, ids from GET /v1/goals; each must be an
 // @Description   active goal (422), repeats are stored once
-// @Description - min_age/max_age are child ages in years, within 2..6
+// @Description - min_age/max_age are child ages in years, within 2..10
 // @Description - main_idea_uz/ru/en are optional (the "Katta g'oya" box); empty hides the box in the app
 // @Description - difficulty is easy, normal or difficult (default normal); plans pick normal ones first
-// @Description - source is where the activity comes from: test, admin, harvard or ai (default admin)
+// @Description - source is where the activity comes from: test, admin, harvard, ai or arabboy (default admin)
 // @Description - photo_id is an optional picture, an id from POST /v1/media or /v1/admin/media (422 if unknown)
 // @Tags admin
 // @Security AdminKey
@@ -147,7 +147,7 @@ func (s *Server) CreateActivity() gin.HandlerFunc {
 // @Summary lists published activities
 // @Tags activities
 // @Produce json
-// @Param age query int false "child age in years (2..6)"
+// @Param age query int false "child age in years (2..10)"
 // @Param goal_id query string false "goal id (UUID) from GET /v1/goals"
 // @Param q query string false "text the Uzbek or Russian title contains, ignoring case (at most 100 characters)"
 // @Param difficulty query string false "only activities of this level" Enums(easy, normal, difficult)
@@ -167,12 +167,12 @@ func (s *Server) ListActivities() gin.HandlerFunc {
 // @Tags admin
 // @Security AdminKey
 // @Produce json
-// @Param age query int false "child age in years (2..6)"
+// @Param age query int false "child age in years (2..10)"
 // @Param goal_id query string false "goal id (UUID) from GET /v1/goals"
 // @Param q query string false "text the Uzbek or Russian title contains, ignoring case (at most 100 characters)"
 // @Param difficulty query string false "only activities of this level" Enums(easy, normal, difficult)
 // @Param status query string false "published or draft; omitted lists both" Enums(published, draft)
-// @Param source query string false "only activities of this source" Enums(test, admin, harvard, ai)
+// @Param source query string false "only activities of this source" Enums(test, admin, harvard, ai, arabboy)
 // @Param limit query int false "page size (default 20, max 100)"
 // @Param offset query int false "offset"
 // @Success 200 {object} rest.R{data=rest.activityListView}
@@ -308,12 +308,12 @@ type UpdateActivityRequest struct {
 	HarderRu      *string `json:"harder_ru" example:"Сортируйте камни ещё и по размеру"`
 	HarderEn      *string `json:"harder_en" example:"Also sort the stones by size"`
 	Difficulty    *string `json:"difficulty" example:"easy" enums:"easy,normal,difficult"`
-	Source        *string `json:"source" example:"harvard" enums:"test,admin,harvard,ai"`
+	Source        *string `json:"source" example:"harvard" enums:"test,admin,harvard,ai,arabboy"`
 	// PhotoID "" removes the picture.
 	PhotoID         *string  `json:"photo_id" example:"3f1d2c4b-8a9e-4b7c-9d2e-1a2b3c4d5e6f"`
 	GoalIDs         []string `json:"goal_ids" example:"2b6f0cc9-0f3e-4b1a-9a7e-5d8c3e2f1a00"`
-	MinAge          *int     `json:"min_age" example:"3" minimum:"2" maximum:"6"`
-	MaxAge          *int     `json:"max_age" example:"5" minimum:"2" maximum:"6"`
+	MinAge          *int     `json:"min_age" example:"3" minimum:"2" maximum:"10"`
+	MaxAge          *int     `json:"max_age" example:"5" minimum:"2" maximum:"10"`
 	DurationMinutes *int     `json:"duration_minutes" example:"10" minimum:"1" maximum:"60"`
 	IsPublished     *bool    `json:"is_published" example:"true"`
 }
@@ -435,8 +435,8 @@ type activityView struct {
 	HarderRu      string `json:"harder_ru"`
 	HarderEn      string `json:"harder_en"`
 	Difficulty    string `json:"difficulty" example:"normal" enums:"easy,normal,difficult"`
-	// Source is where the activity comes from: test, admin, harvard or ai.
-	Source string `json:"source" example:"admin" enums:"test,admin,harvard,ai"`
+	// Source is where the activity comes from: test, admin, harvard, ai or arabboy.
+	Source string `json:"source" example:"admin" enums:"test,admin,harvard,ai,arabboy"`
 	// PhotoID is the activity's picture, a media id; null without one.
 	PhotoID *string `json:"photo_id" example:"5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a"`
 	// PhotoURL is where to load the picture from (GET, no token); null without one.

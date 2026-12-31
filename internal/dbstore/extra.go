@@ -93,7 +93,8 @@ func (r *extraRepo) Replace(ctx context.Context, childID string, day time.Time, 
 }
 
 // Pick returns a published activity serving one of p.GoalIDs (any goal when empty) within p.Age
-// and not in p.ExcludeIDs. With p.Difficulty only activities of that level match; otherwise normal
+// (see planRepo.Pick for children older than MaxChildAge) and not in p.ExcludeIDs.
+// With p.Difficulty only activities of that level match; otherwise normal
 // ones come first. Then those sharing more of p.GoalIDs, the ones the child never did, the one
 // done longest ago, and a per-child, per-day order. No match is errs.ErrNoExtra.
 func (r *extraRepo) Pick(ctx context.Context, p domain.ExtraPick, day time.Time) (domain.Activity, error) {
@@ -107,16 +108,16 @@ func (r *extraRepo) Pick(ctx context.Context, p domain.ExtraPick, day time.Time)
 			FROM activity_completions WHERE child_id = $1
 			GROUP BY activity_id
 		) done ON done.activity_id = a.id
-		WHERE a.is_published AND a.deleted_at IS NULL AND a.min_age <= $2 AND a.max_age >= $2
+		WHERE a.is_published AND a.deleted_at IS NULL AND a.min_age <= $2 AND a.max_age >= LEAST($2, $7)
 			AND (cardinality($3::uuid[]) = 0 OR a.goal_ids && $3::uuid[]) AND NOT (a.id = ANY($4::uuid[]))
 			AND ($6 = '' OR a.difficulty = $6)
-		ORDER BY a.difficulty = 'normal' DESC,
+		ORDER BY a.difficulty = 'normal' DESC, a.max_age >= $2 DESC,
 			(SELECT COUNT(*) FROM unnest(a.goal_ids) g WHERE g = ANY($3::uuid[])) DESC,
 			done.last_on NULLS FIRST, md5(a.id::text || $1::text || $5::text)
 		LIMIT 1`
 
 	rows, err := r.store.sqlClientByCtx(ctx).Query(ctx, q,
-		p.ChildID, p.Age, nonNil(p.GoalIDs), nonNil(p.ExcludeIDs), day.Format(time.DateOnly), p.Difficulty)
+		p.ChildID, p.Age, nonNil(p.GoalIDs), nonNil(p.ExcludeIDs), day.Format(time.DateOnly), p.Difficulty, domain.MaxChildAge)
 	if err == nil {
 		var a dbActivity
 

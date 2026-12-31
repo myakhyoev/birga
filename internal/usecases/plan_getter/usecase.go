@@ -199,7 +199,7 @@ func (uc *UseCase) repair(
 func newPick(child domain.Child, n int) domain.PlanPick {
 	return domain.PlanPick{
 		ChildID:      child.ID,
-		Age:          min(max(child.AgeYears(), domain.MinChildAge), domain.MaxChildAge),
+		Age:          domain.ActivityAge(child.AgeYears()),
 		ChildGoalIDs: child.GoalIDs,
 		ExcludeIDs:   make([]string, 0, domain.PlanLength),
 		Seed:         strconv.Itoa(n),

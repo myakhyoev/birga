@@ -163,7 +163,7 @@ func (r *activityRepo) one(ctx context.Context, l *zap.Logger, q string, args ..
 		if pgErr.ConstraintName == "activities_age_range_chk" {
 			return domain.Activity{}, errs.Errf(errs.ErrValidation,
 				"age range must be within %d..%d and min_age <= max_age, together with the stored values",
-				domain.MinChildAge, domain.MaxChildAge)
+				domain.MinChildAge, domain.MaxActivityAge)
 		}
 
 		return domain.Activity{}, errs.Errf(errs.ErrValidation, "%s", pgErr.ConstraintName)
@@ -406,7 +406,8 @@ func (r *activityRepo) Similar(ctx context.Context, f domain.SimilarFilter) ([]d
 
 	minAge, maxAge := f.MinAge, f.MaxAge
 	if f.ChildID != "" {
-		minAge, maxAge = f.Age, f.Age
+		// Older children also get the activities that go up to MaxChildAge, as in planRepo.Pick.
+		minAge, maxAge = min(f.Age, domain.MaxChildAge), f.Age
 	}
 
 	q := `

@@ -128,14 +128,14 @@ Query parameters for the list:
 
 | Param | Type | Rules |
 |---|---|---|
-| `age` | int | child age in years, 2 to 6; matches activities where `min_age <= age <= max_age` |
+| `age` | int | child age in years, 2 to 10; matches activities where `min_age <= age <= max_age` |
 | `goal_id` | UUID string | a goal id from [`GET /v1/goals`](#goals); matches activities whose `goal_ids` contain it |
 | `q` | string | title search: matches activities whose `title_uz`, `title_ru` or `title_en` contains the text, ignoring case; trimmed, at most 100 characters; `%` and `_` match literally |
 | `max_minutes` | int | only activities of at most this many minutes (the "10 daqiqagacha" filter) |
 | `difficulty` | string | only activities of this level: `easy`, `normal` or `difficult` |
 | `limit`, `offset` | int | see [Pagination](#pagination) |
 
-An `age` outside 2..6, a `goal_id` that is not a UUID, a negative `max_minutes`, a `q` over 100
+An `age` outside 2..10, a `goal_id` that is not a UUID, a negative `max_minutes`, a `q` over 100
 characters or another `difficulty` returns 422; a non-integer `age` or `max_minutes` returns 400. A UUID that is not a goal simply matches nothing.
 
 Example:
@@ -157,15 +157,15 @@ curl 'localhost:8080/v1/activities?age=4&goal_id='$GOAL'&limit=10'
 The admin list takes the public list's `age`, `goal_id`, `q`, `difficulty`, `limit` and `offset`, and also
 `status`: `published` (only published activities), `draft` (only unpublished ones) or omitted
 for both. Any other value is 422 `status must be published or draft`. It also takes `source`
-(`test`, `admin`, `harvard` or `ai`; see [Content source](#content-source)); another value is 422
-`source must be test, admin, harvard or ai`. The public list ignores `status` and `source`.
+(`test`, `admin`, `harvard`, `ai` or `arabboy`; see [Content source](#content-source)); another value is 422
+`source must be test, admin, harvard, ai or arabboy`. The public list ignores `status` and `source`.
 
 #### Content source
 
 Activities, articles and videos (posts) each have a `source` says where the content comes from: `test` (sample content made for testing), `admin`
-(written in the dashboard), `harvard` (taken from Harvard material) or `ai` (generated with AI). Admin create takes it (case and spaces ignored; omitted or `""` means `admin`),
+(written in the dashboard), `harvard` (taken from Harvard material) `ai` (generated with AI) or `arabboy` (written by Arabboy). Admin create takes it (case and spaces ignored; omitted or `""` means `admin`),
 PATCH changes it, and the admin lists filter on it with `?source=`. Any other value is 422
-`source must be test, admin, harvard or ai`. Everything stored before the field existed
+`source must be test, admin, harvard, ai or arabboy`. Everything stored before the field existed
 (migration `000028`) is `test`. Every activity, article and post object returns `source`; the
 app may ignore it.
 
@@ -206,13 +206,13 @@ Validation (`usecases/activity_creator`), all returning 422:
 - `difficulty` is `easy`, `normal` or `difficult` (case and spaces ignored); omitted or `""` means
   `normal`. Plans give children normal activities; the easy and difficult ones are what
   [the difficulty switch](#difficulty-switch) swaps to, so each goal and age needs some of each;
-- `source` is `test`, `admin`, `harvard` or `ai` ([Content source](#content-source)); omitted or `""` means `admin`;
+- `source` is `test`, `admin`, `harvard`, `ai` or `arabboy` ([Content source](#content-source)); omitted or `""` means `admin`;
 - `goal_ids` must hold 1 to 5 UUIDs (repeats are stored once), and each must be an active goal
   from [`GET /v1/goals`](#goals) (`goals contains ids that are not active goals, ...`);
 - `photo_id` is optional: the activity's picture, an image uploaded with
   [`POST /v1/admin/media`](#media-public) (or `POST /v1/media`); not a UUID or not an uploaded
   media id is 422 (`photo_id is not an uploaded media id, ...`);
-- `2 <= min_age <= max_age <= 6`;
+- `2 <= min_age <= max_age <= 10` (articles, videos and tips stop at 6);
 - `1 <= duration_minutes <= 60`.
 
 Example:
@@ -224,7 +224,7 @@ curl -X POST localhost:8080/v1/admin/activities \
 ```
 
 Update (`PATCH`) takes the same fields, all optional. Omitted or `null` fields are kept. Each
-given field follows the create rules (titles and descriptions cannot be emptied, `main_idea_*`, `easier_*` and `harder_*` can, `difficulty` must be one of the three levels, `source` one of the four sources; `photo_id` `""` removes the picture; `goal_ids`, when sent, replaces the
+given field follows the create rules (titles and descriptions cannot be emptied, `main_idea_*`, `easier_*` and `harder_*` can, `difficulty` must be one of the three levels, `source` one of the five sources; `photo_id` `""` removes the picture; `goal_ids`, when sent, replaces the
 whole list and cannot be emptied); an age that is valid alone but
 not together with the stored one, such as `min_age` above the stored `max_age`, is rejected
 by the database check, also with 422. An empty body is 422 (`nothing to update`).
@@ -254,7 +254,7 @@ Short texts for parents, managed from the dashboard. Same auth as the other admi
 
 List query parameters: `q` (title search in any language, ignoring case, at most 100
 characters), `status` (`published`, `in_review` or `unpublished`; omitted lists all),
-`source` (`test`, `admin`, `harvard` or `ai`; omitted lists all), `goal_id`, `topic_id`, `age` (2..6, matches `min_age <= age <= max_age`), `limit`, `offset`. Newest first.
+`source` (`test`, `admin`, `harvard`, `ai` or `arabboy`; omitted lists all), `goal_id`, `topic_id`, `age` (2..6, matches `min_age <= age <= max_age`), `limit`, `offset`. Newest first.
 
 Create body:
 
@@ -289,7 +289,7 @@ Validation (`usecases/article_creator`), all returning 422:
 - `2 <= min_age <= max_age <= 6`;
 - `status` is `published`, `in_review` or `unpublished`; omitted means `in_review`. Only
   `published` articles reach the app;
-- `source` is `test`, `admin`, `harvard` or `ai` ([Content source](#content-source)); omitted means `admin`.
+- `source` is `test`, `admin`, `harvard`, `ai` or `arabboy` ([Content source](#content-source)); omitted means `admin`.
 
 Update (`PATCH`) takes the same fields, all optional; omitted or `null` fields are kept. Titles
 and bodies cannot be emptied, `tip_*: ""` removes the tip and `photo_id: ""` removes the photo.
@@ -696,8 +696,10 @@ are 1 to 11 months, then 1, 1.5, 2 ... 7 years (12 to 84 months in steps of 6), 
 (96 to 144 in steps of 12). The database keeps years as a fraction (`children.age`, 1 month =
 1/12); the conversion happens in one place, the child mapping of `internal/dbstore/child.go`
 (`domain.ChildAgeToDB` and `domain.ChildAgeFromDB`), so no handler or client deals with years.
-Content age ranges (`min_age`/`max_age` of activities, articles, videos, tips) stay in whole years
-2 to 6; a child is matched by its whole years (`age_months / 12`) clamped to 2..6.
+Content age ranges (`min_age`/`max_age`) stay in whole years: 2 to 10 for activities, 2 to 6 for
+articles, videos and tips. A child is matched by its whole years (`age_months / 12`), clamped to the
+same range. For a child older than 6, plans, extras and similar activities also use the activities
+that go up to 6, after the ones made for the exact age, so there is enough to choose from.
 
 ### Children: add a child (signed in)
 
@@ -807,7 +809,7 @@ like `GET .../plan`.
 `POST /v1/children/{id}/today/extras` (Birga Pro) adds an activity to today's list. Send one of:
 
 - `{"goal_id": "..."}`: "Qaysi maqsad uchun yangi mashg‘ulot?" (40a). The backend picks a
-  published activity for the child's age (2 to 6) that serves that goal, is not a day of the
+  published activity for the child's age (2 to 10) that serves that goal, is not a day of the
   child's current 7-day plan (so it is never done early and then again on its plan day) and is
   not in today's list yet. Normal-difficulty activities come first, then the ones the child never
   did, then the one done longest ago. 404
@@ -838,7 +840,7 @@ the chosen level:
 
 - `activity_id` is an item of the child's [list for today](#todays-list): the open plan activity
   (`plan.activity`, `status` `today`) or an added activity (`extras[].activity`) not done yet.
-- The backend picks a published activity with that `difficulty` for the child's age (2 to 6) and
+- The backend picks a published activity with that `difficulty` for the child's age (2 to 10) and
   the same goal: the plan day's `goal_id` for the plan activity, one of the activity's `goal_ids`
   for an added one (sharing more of them first). It is never the current activity, a day of the
   child's 7-day plan or an activity already in today's list. So asking for the level the activity
@@ -969,14 +971,16 @@ own plans; the latest one is the current plan.
 the child's goals in turn, starting one goal further with each plan: with goals A, B, C plan 1 is
 A B C A B C A, plan 2 is B C A B C A B, so no goal always gets the extra day. A child with one goal
 gets it every day; a child whose goals were all deleted gets days with no goal. For each day the
-plan takes one published activity whose age range contains the child's age (clamped to 2..6),
+plan takes one published activity whose age range contains the child's age (clamped to 2..10; a
+child over 6 also gets activities that go up to 6),
 not yet used in this plan, ordered by:
 
 1. serving the day's goal;
 2. `difficulty` `normal` (easy and difficult activities are for the [difficulty switch](#difficulty-switch));
-3. serving more of the child's goals;
-4. never done by the child, then done longest ago;
-5. a tie-break by `md5(activity id || child id || plan number and day)`.
+3. for a child over 6, made for the exact age;
+4. serving more of the child's goals;
+5. never done by the child, then done longest ago;
+6. a tie-break by `md5(activity id || child id || plan number and day)`.
 
 When the catalogue for the age has fewer than seven activities, later days repeat earlier
 activities. No published activity for the age at all: 404 `no published activity matches this
@@ -1637,7 +1641,7 @@ Deleted goals are never returned, so `deleted_at` is not part of the object.
 | `easier_uz`, `easier_ru`, `easier_en` | string | the "Osonroq" variant (Figma 41, a Birga Pro box in the app); `""` when there is none |
 | `harder_uz`, `harder_ru`, `harder_en` | string | the "Qiyinroq" variant; `""` when there is none. The API always returns both; the app shows them to Pro users and a locked box to the others |
 | `difficulty` | string | `easy`, `normal` or `difficult` ("Osonroq", "Odatdagi", "Qiyinroq"); see [Difficulty switch](#difficulty-switch) |
-| `source` | string | `test`, `admin`, `harvard` or `ai`; see [Content source](#content-source) |
+| `source` | string | `test`, `admin`, `harvard`, `ai` or `arabboy`; see [Content source](#content-source) |
 | `photo_id` | UUID string or `null` | the activity's picture (card and activity page); `null` without one, then the app shows its own placeholder. The starter activities get theirs from [seed photos](operations.md#seed-photos) |
 | `photo_url` | string or `null` | `/v1/media/{photo_id}`, see [Showing an image](#showing-an-image); `null` without a picture |
 | `goal_ids` | array of UUID strings | the [goals](#goals) the activity serves; normally 1 to 5, empty only if its goals were deleted |
@@ -1663,7 +1667,7 @@ Soft-deleted activities are never returned, so `deleted_at` is not part of the o
 | `goal_id` | UUID string | the [goal](#goals) the article serves (the tag, e.g. "Xulq-atvor") |
 | `topic_id` | UUID string or `null` | optional [topic](#topics) tag (e.g. "Uyqu"); when set the app shows it instead of the goal name. Create: omitted, `null` or `""` means none; update: `""` removes it, omitted or `null` keeps it |
 | `status` | string | `published`, `in_review` or `unpublished` |
-| `source` | string | `test`, `admin`, `harvard` or `ai`; see [Content source](#content-source) |
+| `source` | string | `test`, `admin`, `harvard`, `ai` or `arabboy`; see [Content source](#content-source) |
 | `created_at`, `updated_at` | RFC 3339 timestamp | |
 | `is_read` | bool | only on the signed-in endpoints: whether this user marked it read |
 | `locked` | bool | only on `GET /v1/articles`: `true` when the article does not open for a free-plan user (texts are empty then) |
@@ -1687,7 +1691,7 @@ Soft-deleted articles are never returned, so `deleted_at` is not part of the obj
 | `suggestion_uz`, `suggestion_ru`, `suggestion_en` | string | the "Tavsiya" line; `""` when there is none |
 | `questions_uz`, `questions_ru`, `questions_en` | string | questions to ask after watching, one per line; `""` when there are none |
 | `status` | string | `published`, `in_review` or `unpublished` |
-| `source` | string | `test`, `admin`, `harvard` or `ai`; see [Content source](#content-source) |
+| `source` | string | `test`, `admin`, `harvard`, `ai` or `arabboy`; see [Content source](#content-source) |
 | `created_at`, `updated_at` | RFC 3339 timestamp | |
 
 Soft-deleted posts are never returned.

@@ -29,7 +29,7 @@ Rows are soft-deleted by setting `deleted_at`.
 | `harder_uz`, `harder_ru`, `harder_en` | `TEXT` | no | `''` | the "Qiyinroq" variant (Birga Pro), optional (`000021`) |
 | `difficulty` | `TEXT` | no | `'normal'` | `easy`, `normal` or `difficult` (added by `000025_activity_difficulty`). Plans and goal picks take normal ones first; the "Osonroq / Odatdagi / Qiyinroq" switch swaps an activity for another of the chosen level |
 | `photo_id` | `UUID` | yes | | the activity's picture, references `media(id)` `ON DELETE SET NULL` (added by `000027_content_photos`); `NULL` means none |
-| `source` | `TEXT` | no | `'admin'` | where it comes from: `test`, `admin`, `harvard` or `ai` (`activities_source_chk`, added by `000028_content_source`). Rows that existed before `000028` are `test` |
+| `source` | `TEXT` | no | `'admin'` | where it comes from: `test`, `admin`, `harvard`, `ai` or `arabboy` (`activities_source_chk`, added by `000028_content_source`; `arabboy` since `000030`). Rows that existed before `000028` are `test` |
 | `goal_ids` | `UUID[]` | no | `'{}'` | ids of the [`goals`](#goals) the activity serves; no foreign key, see below |
 | `min_age` | `SMALLINT` | no | | youngest suitable age, years |
 | `max_age` | `SMALLINT` | no | | oldest suitable age, years |
@@ -41,10 +41,10 @@ Rows are soft-deleted by setting `deleted_at`.
 
 Constraints:
 
-- `activities_age_range_chk`: `min_age >= 2 AND max_age <= 6 AND min_age <= max_age`
+- `activities_age_range_chk`: `min_age >= 2 AND max_age <= 10 AND min_age <= max_age` (6 before `000030`)
 - `activities_duration_chk`: `duration_minutes > 0`
 - `activities_difficulty_chk`: `difficulty IN ('easy', 'normal', 'difficult')` (`000025`)
-- `activities_source_chk`: `source IN ('test', 'admin', 'harvard', 'ai')` (`000028`)
+- `activities_source_chk`: `source IN ('test', 'admin', 'harvard', 'ai', 'arabboy')` (`000028`, `arabboy` added by `000030`)
 
 Indexes:
 
@@ -264,8 +264,8 @@ Constraints:
 
 - `children_age_chk`: `age BETWEEN 0 AND 18`, kept from `000006` for older rows. The API allows
   less: `domain.IsValidChildAgeMonths` takes 1 to 11 months, half years to 7, whole years to 12
-  (`domain.MaxChildAgeMonths` = 144). Content matching uses whole years clamped to the 2 to 6
-  activity range (`domain.MinChildAge`/`MaxChildAge`).
+  (`domain.MaxChildAgeMonths` = 144). Content matching uses whole years clamped to 2 to 10 for
+  activities (`domain.ActivityAge`) and to 2 to 6 for articles, videos and tips (`domain.MaxChildAge`).
 - `children_gender_chk`: `gender IN ('male', 'female')` (`domain.IsKnownGender`).
 
 `internal/dbstore/child.go` reads only rows with `deleted_at IS NULL`, maps a failed check to
@@ -411,7 +411,7 @@ Short texts for parents (the "Kun maqolasi" card and screen). Created by
 | `min_age`, `max_age` | `SMALLINT` | no | | `2 <= min_age <= max_age <= 6` (`articles_age_range_chk`) |
 | `goal_id` | `UUID` | no | | references `goals(id)`; goals are only soft-deleted, so the row stays |
 | `status` | `TEXT` | no | `'in_review'` | `published`, `in_review` or `unpublished` (`articles_status_chk`); only `published` reaches the app |
-| `source` | `TEXT` | no | `'admin'` | where it comes from: `test`, `admin`, `harvard` or `ai` (`articles_source_chk`, added by `000028_content_source`). Rows that existed before `000028` are `test` |
+| `source` | `TEXT` | no | `'admin'` | where it comes from: `test`, `admin`, `harvard`, `ai` or `arabboy` (`articles_source_chk`, added by `000028_content_source`; `arabboy` since `000030`). Rows that existed before `000028` are `test` |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | no | `NOW()` | |
 | `deleted_at` | `TIMESTAMPTZ` | yes | | soft delete |
 
@@ -467,7 +467,7 @@ setting `deleted_at`.
 | `suggestion_uz`, `suggestion_ru`, `suggestion_en` | `TEXT` | no | `''` | optional "Tavsiya" line |
 | `questions_uz`, `questions_ru`, `questions_en` | `TEXT` | no | `''` | optional questions to ask after watching, one per line |
 | `status` | `TEXT` | no | `'in_review'` | `published`, `in_review` or `unpublished` (`posts_status_chk`) |
-| `source` | `TEXT` | no | `'admin'` | where it comes from: `test`, `admin`, `harvard` or `ai` (`posts_source_chk`, added by `000028_content_source`). Rows that existed before `000028` are `test` |
+| `source` | `TEXT` | no | `'admin'` | where it comes from: `test`, `admin`, `harvard`, `ai` or `arabboy` (`posts_source_chk`, added by `000028_content_source`; `arabboy` since `000030`). Rows that existed before `000028` are `test` |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` | no | `NOW()` | |
 | `deleted_at` | `TIMESTAMPTZ` | yes | | soft delete |
 
@@ -592,6 +592,18 @@ another, used by the difficulty switch), `Pick` (a published activity for the ch
 one of the given goals, not in today's list; only one difficulty when asked, otherwise normal
 first; then never done or done longest ago first).
 `store.Activity().Similar` serves `GET /v1/activities/{id}/similar`.
+
+### Arabboy's activities (`000030_arabboy_activities`)
+
+21 published activities with `source = 'arabboy'`: week 1, "Understanding feelings", seven days with
+one activity each for ages 2-3, 4-6 and 7-10, in Uzbek, Russian and English, copied unchanged from
+the Figma page "Content" (404:7060). Ids `a7abb000-0000-4000-8000-000000000001` to `...021`, in day
+and age order. They serve the Emotions goal ("Hissiyotlar"), which the migration makes only when it
+is missing. Difficulty maps Oson to `easy`, Odatdagi and Oʻrtacha to `normal`, Qiyin to `difficult`.
+
+The page also has things the table has no column for, which are not stored: the day number, Free or
+Pro per day (days 4, 5 and 7 are Pro there; every activity here is open to all) and the printable
+sheet mark ("Chop etish"). The page has no photos, so `photo_id` is `NULL`.
 
 ### Sample content (`000024_sample_content`)
 

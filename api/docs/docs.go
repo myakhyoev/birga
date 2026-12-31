@@ -72,7 +72,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "child age in years (2..6)",
+                        "description": "child age in years (2..10)",
                         "name": "age",
                         "in": "query"
                     },
@@ -324,7 +324,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
-                        "description": "child age in years (2..6)",
+                        "description": "child age in years (2..10)",
                         "name": "age",
                         "in": "query"
                     },
@@ -366,7 +366,8 @@ const docTemplate = `{
                             "test",
                             "admin",
                             "harvard",
-                            "ai"
+                            "ai",
+                            "arabboy"
                         ],
                         "type": "string",
                         "description": "only activities of this source",
@@ -437,7 +438,7 @@ const docTemplate = `{
                         "AdminKey": []
                     }
                 ],
-                "description": "- title/description are required in both Uzbek (uz) and Russian (ru)\n- goal_ids lists 1 to 5 goals the activity serves, ids from GET /v1/goals; each must be an\nactive goal (422), repeats are stored once\n- min_age/max_age are child ages in years, within 2..6\n- main_idea_uz/ru/en are optional (the \"Katta g'oya\" box); empty hides the box in the app\n- difficulty is easy, normal or difficult (default normal); plans pick normal ones first\n- source is where the activity comes from: test, admin, harvard or ai (default admin)\n- photo_id is an optional picture, an id from POST /v1/media or /v1/admin/media (422 if unknown)",
+                "description": "- title/description are required in both Uzbek (uz) and Russian (ru)\n- goal_ids lists 1 to 5 goals the activity serves, ids from GET /v1/goals; each must be an\nactive goal (422), repeats are stored once\n- min_age/max_age are child ages in years, within 2..10\n- main_idea_uz/ru/en are optional (the \"Katta g'oya\" box); empty hides the box in the app\n- difficulty is easy, normal or difficult (default normal); plans pick normal ones first\n- source is where the activity comes from: test, admin, harvard, ai or arabboy (default admin)\n- photo_id is an optional picture, an id from POST /v1/media or /v1/admin/media (422 if unknown)",
                 "consumes": [
                     "application/json"
                 ],
@@ -753,7 +754,8 @@ const docTemplate = `{
                             "test",
                             "admin",
                             "harvard",
-                            "ai"
+                            "ai",
+                            "arabboy"
                         ],
                         "type": "string",
                         "description": "only content of this source",
@@ -848,7 +850,7 @@ const docTemplate = `{
                         "AdminKey": []
                     }
                 ],
-                "description": "- title and article_body are required in Uzbek, Russian and English; tip_* is optional (\"\" = no tip box)\n- goal_id is one active goal from GET /v1/goals (422 if unknown)\n- topic_id is an optional topic from GET /v1/topics, shown as the tag instead of the goal (422 if unknown)\n- photo_id is an optional id from POST /v1/media (422 if unknown)\n- expected_read_time is in minutes (1..60); min_age/max_age are child ages within 2..6\n- status is published, in_review or unpublished; omitted means in_review. Only published articles reach the app\n- source is where it comes from: test, admin, harvard or ai; omitted means admin",
+                "description": "- title and article_body are required in Uzbek, Russian and English; tip_* is optional (\"\" = no tip box)\n- goal_id is one active goal from GET /v1/goals (422 if unknown)\n- topic_id is an optional topic from GET /v1/topics, shown as the tag instead of the goal (422 if unknown)\n- photo_id is an optional id from POST /v1/media (422 if unknown)\n- expected_read_time is in minutes (1..60); min_age/max_age are child ages within 2..6\n- status is published, in_review or unpublished; omitted means in_review. Only published articles reach the app\n- source is where it comes from: test, admin, harvard, ai or arabboy; omitted means admin",
                 "consumes": [
                     "application/json"
                 ],
@@ -2000,7 +2002,8 @@ const docTemplate = `{
                             "test",
                             "admin",
                             "harvard",
-                            "ai"
+                            "ai",
+                            "arabboy"
                         ],
                         "type": "string",
                         "description": "only content of this source",
@@ -2095,7 +2098,7 @@ const docTemplate = `{
                         "AdminKey": []
                     }
                 ],
-                "description": "- title is required in Uzbek, Russian and English; suggestion_* (\"Tavsiya\" line) and\nquestions_* (\"ask after watching\" box, one question per line) are optional, \"\" hides them\n- video_id is an MP4 or WebM video uploaded with POST /v1/admin/media (422 otherwise)\n- photo_id is an optional cover picture, an image uploaded with POST /v1/admin/media (422 if unknown)\n- goal_id is one active goal from GET /v1/goals (422 if unknown)\n- topic_id is an optional topic from GET /v1/topics, shown as the tag instead of the goal (422 if unknown)\n- duration is in minutes, a decimal (4.2 = 4:12), more than 0 and at most 600\n- min_age/max_age are child ages within 2..6\n- status is published, in_review or unpublished; omitted means in_review. Only published posts reach the app\n- source is where it comes from: test, admin, harvard or ai; omitted means admin",
+                "description": "- title is required in Uzbek, Russian and English; suggestion_* (\"Tavsiya\" line) and\nquestions_* (\"ask after watching\" box, one question per line) are optional, \"\" hides them\n- video_id is an MP4 or WebM video uploaded with POST /v1/admin/media (422 otherwise)\n- photo_id is an optional cover picture, an image uploaded with POST /v1/admin/media (422 if unknown)\n- goal_id is one active goal from GET /v1/goals (422 if unknown)\n- topic_id is an optional topic from GET /v1/topics, shown as the tag instead of the goal (422 if unknown)\n- duration is in minutes, a decimal (4.2 = 4:12), more than 0 and at most 600\n- min_age/max_age are child ages within 2..6\n- status is published, in_review or unpublished; omitted means in_review. Only published posts reach the app\n- source is where it comes from: test, admin, harvard, ai or arabboy; omitted means admin",
                 "consumes": [
                     "application/json"
                 ],
@@ -7082,13 +7085,13 @@ const docTemplate = `{
                 },
                 "max_age": {
                     "type": "integer",
-                    "maximum": 6,
+                    "maximum": 10,
                     "minimum": 2,
                     "example": 5
                 },
                 "min_age": {
                     "type": "integer",
-                    "maximum": 6,
+                    "maximum": 10,
                     "minimum": 2,
                     "example": 3
                 },
@@ -7102,7 +7105,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "admin"
                 },
@@ -7168,7 +7172,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "admin"
                 },
@@ -7317,7 +7322,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "admin"
                 },
@@ -7954,13 +7960,13 @@ const docTemplate = `{
                 },
                 "max_age": {
                     "type": "integer",
-                    "maximum": 6,
+                    "maximum": 10,
                     "minimum": 2,
                     "example": 5
                 },
                 "min_age": {
                     "type": "integer",
-                    "maximum": 6,
+                    "maximum": 10,
                     "minimum": 2,
                     "example": 3
                 },
@@ -7975,7 +7981,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "harvard"
                 },
@@ -8038,7 +8045,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "harvard"
                 },
@@ -8180,7 +8188,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "harvard"
                 },
@@ -8485,13 +8494,14 @@ const docTemplate = `{
                     "example": "/v1/media/5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a"
                 },
                 "source": {
-                    "description": "Source is where the activity comes from: test, admin, harvard or ai.",
+                    "description": "Source is where the activity comes from: test, admin, harvard, ai or arabboy.",
                     "type": "string",
                     "enum": [
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "admin"
                 },
@@ -8626,7 +8636,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "admin"
                 },
@@ -9647,7 +9658,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "admin"
                 },
@@ -10234,7 +10246,8 @@ const docTemplate = `{
                         "test",
                         "admin",
                         "harvard",
-                        "ai"
+                        "ai",
+                        "arabboy"
                     ],
                     "example": "admin"
                 },

@@ -29,7 +29,7 @@ type CreateArticleRequest struct {
 	// TopicID is the optional topic tag from GET /v1/topics; null means none.
 	TopicID *string `json:"topic_id" example:"9a1c7e52-3b4d-4f6a-8e2b-7c5d1f0a9b3e"`
 	Status  string  `json:"status" example:"in_review" enums:"published,in_review,unpublished"`
-	Source  string  `json:"source" example:"admin" enums:"test,admin,harvard,ai"`
+	Source  string  `json:"source" example:"admin" enums:"test,admin,harvard,ai,arabboy"`
 }
 
 // CreateArticle godoc swagger
@@ -40,7 +40,7 @@ type CreateArticleRequest struct {
 // @Description - photo_id is an optional id from POST /v1/media (422 if unknown)
 // @Description - expected_read_time is in minutes (1..60); min_age/max_age are child ages within 2..6
 // @Description - status is published, in_review or unpublished; omitted means in_review. Only published articles reach the app
-// @Description - source is where it comes from: test, admin, harvard or ai; omitted means admin
+// @Description - source is where it comes from: test, admin, harvard, ai or arabboy; omitted means admin
 // @Tags admin
 // @Security AdminKey
 // @Accept json
@@ -97,7 +97,7 @@ func (s *Server) CreateArticle() gin.HandlerFunc {
 // @Produce json
 // @Param q query string false "text the title (any language) contains, ignoring case (at most 100 characters)"
 // @Param status query string false "published, in_review or unpublished; omitted lists all" Enums(published, in_review, unpublished)
-// @Param source query string false "only content of this source" Enums(test, admin, harvard, ai)
+// @Param source query string false "only content of this source" Enums(test, admin, harvard, ai, arabboy)
 // @Param goal_id query string false "goal id (UUID) from GET /v1/goals"
 // @Param topic_id query string false "topic id (UUID) from GET /v1/topics"
 // @Param age query int false "child age in years (2..6)"
@@ -189,7 +189,7 @@ type UpdateArticleRequest struct {
 	// TopicID "" removes the topic; omitted or null keeps it.
 	TopicID *string `json:"topic_id" example:"9a1c7e52-3b4d-4f6a-8e2b-7c5d1f0a9b3e"`
 	Status  *string `json:"status" example:"published" enums:"published,in_review,unpublished"`
-	Source  *string `json:"source" example:"harvard" enums:"test,admin,harvard,ai"`
+	Source  *string `json:"source" example:"harvard" enums:"test,admin,harvard,ai,arabboy"`
 }
 
 // UpdateArticle godoc swagger
@@ -524,7 +524,7 @@ type articleView struct {
 	// TopicID is the optional topic tag from GET /v1/topics; null means none.
 	TopicID   *string   `json:"topic_id" example:"9a1c7e52-3b4d-4f6a-8e2b-7c5d1f0a9b3e"`
 	Status    string    `json:"status" example:"published" enums:"published,in_review,unpublished"`
-	Source    string    `json:"source" example:"admin" enums:"test,admin,harvard,ai"`
+	Source    string    `json:"source" example:"admin" enums:"test,admin,harvard,ai,arabboy"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
