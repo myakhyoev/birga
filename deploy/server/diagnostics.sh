@@ -76,3 +76,12 @@ psql "$POSTGRES_URL" -tA -F ' | ' -c "SELECT g.id, g.name_uz, g.name_ru, g.name_
 
 echo "== live activities by source (source | published | ages | count)"
 psql "$POSTGRES_URL" -tA -F ' | ' -c "SELECT source, is_published, min_age || '-' || max_age, count(*) FROM activities WHERE deleted_at IS NULL GROUP BY 1, 2, 3 ORDER BY 1, 2, 3" 2>&1 | mask
+
+echo "== published tips and articles (table | id | topic | English text)"
+psql "$POSTGRES_URL" -tA -F ' | ' -c "
+	SELECT 'tip', t.id, tt.name_en, left(t.text_en, 60) FROM tips t JOIN topics tt ON tt.id = t.topic_id
+	WHERE t.status = 'published' AND t.deleted_at IS NULL
+	UNION ALL
+	SELECT 'article', a.id, tt.name_en, a.title_en FROM articles a LEFT JOIN topics tt ON tt.id = a.topic_id
+	WHERE a.status = 'published' AND a.deleted_at IS NULL
+	ORDER BY 2" 2>&1 | mask
