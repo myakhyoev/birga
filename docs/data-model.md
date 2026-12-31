@@ -605,9 +605,8 @@ The page also has things the table has no column for, which are not stored: the 
 Pro per day (days 4, 5 and 7 are Pro there; every activity here is open to all) and the printable
 sheet mark ("Chop etish"). The page has no photos, so `photo_id` is `NULL`.
 
-Later content of the page comes in through generated migrations (`*_figma_content`): activities
-continue this series of ids, tips are `a7abb100-...` and articles `a7abb200-...`. The first one,
-`000031_figma_content`, adds 7 tips and 7 articles. See [figma-content.md](figma-content.md).
+`000031_figma_content` added 7 tips and 7 articles from the same page and
+`000032_remove_figma_content` removed them again the same day, so neither leaves any rows.
 
 ### Sample content (`000024_sample_content`)
 

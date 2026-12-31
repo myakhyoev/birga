@@ -26,7 +26,6 @@ video a day ("Kun videosi"); on the free plan only their daily videos open, paid
 | [api.md](api.md) | call the API: envelope, error codes, endpoints, admin auth |
 | [data-model.md](data-model.md) | see the database tables, constraints, migrations and Redis keys |
 | [operations.md](operations.md) | build, deploy, monitor and back up the service |
-| [figma-content.md](figma-content.md) | import new activities, tips and short reads from the Figma page "Content" |
 
 The generated OpenAPI spec lives in `api/docs/` and is served at `/swagger/index.html`
 when the API runs.
