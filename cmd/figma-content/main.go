@@ -1,10 +1,10 @@
-// Command figma-content turns new and edited activities of the Figma page "Content" into a
+// Command figma-content turns new and edited activities, tips and short reads of the Figma page "Content" into a
 // migration. It works on what seeds/figma/read-content.js returned from Figma and on the
 // snapshot of what was imported before (seeds/figma/content.json). See docs/figma-content.md.
 //
 //	figma-content check  list.json    what is new, edited or gone since the last import
-//	figma-content import export.json  write the migration and the snapshot for these activities
-//	figma-content seen   list.json    remember the other blocks (tips, reads, ...) as dealt with
+//	figma-content import export.json  write the migration and the snapshot for these items
+//	figma-content seen   list.json    remember the other blocks (push texts, ...) as dealt with
 package main
 
 import (
@@ -15,6 +15,7 @@ import (
 const (
 	snapshotPath  = "seeds/figma/content.json"
 	goalsPath     = "seeds/figma/goals.json"
+	tagsPath      = "seeds/figma/tags.json"
 	migrationsDir = "migrations"
 	argCount      = 3
 )
@@ -59,12 +60,16 @@ func run(command, path string) error {
 }
 
 func importPage(snap snapshot, page export) error {
-	goals := map[string]string{}
-	if err := readJSON(goalsPath, &goals); err != nil {
+	var names lookup
+	if err := readJSON(goalsPath, &names.goals); err != nil {
 		return err
 	}
 
-	res := plan(snap, page, goals)
+	if err := readJSON(tagsPath, &names.tags); err != nil {
+		return err
+	}
+
+	res := plan(snap, page, names)
 	fmt.Print(res.report())
 
 	if len(res.added)+len(res.edited) == 0 {

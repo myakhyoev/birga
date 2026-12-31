@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"gitlab.com/loyihalar/birga/backend/internal/domain"
 )
@@ -21,23 +23,78 @@ const (
 	keyMinutes    = "minutes"
 	keyDifficulty = "difficulty"
 	keyGoal       = "goal_en"
+	keyTitle      = "title"
+	keyLink       = "link"
 
 	// secondText marks a field under which the page has two texts (see read-content.js).
 	secondText = "[second text in this field]"
-	// idFormat continues the ids of migration 000030.
-	idFormat = "a7abb000-0000-4000-8000-%012d"
 )
 
-// textKeys are the text columns of activities, named alike on the page and in the table.
-var textKeys = []string{
-	"title_uz", "title_ru", "title_en", "main_idea_uz", "main_idea_ru", "main_idea_en",
-	"description_uz", "description_ru", "description_en", "easier_uz", "easier_ru", "easier_en",
-	"harder_uz", "harder_ru", "harder_en",
+// Kinds of items on the page.
+const (
+	kindActivity = "activity"
+	kindTip      = "tip"
+	kindRead     = "read"
+)
+
+// kindSpec says how a kind is hashed, checked and stored.
+type kindSpec struct {
+	table string
+	// idFormat numbers the rows; that of activities continues migration 000030.
+	idFormat string
+	// keys are the fields in the order they are hashed; the same lists are in read-content.js.
+	keys []string
+	// optional fields may be empty and are not stored in the table.
+	optional []string
+	// unique fields must differ from those of every other item, or the item is an unedited copy.
+	unique []string
 }
 
-// fieldKeys are all fields in the order they are hashed; the same list is in read-content.js.
-var fieldKeys = append(append([]string{keyMinAge, keyMaxAge, keyMinutes, keyDifficulty}, textKeys...),
-	"goal_uz", "goal_ru", keyGoal)
+var kinds = map[string]kindSpec{
+	kindActivity: {
+		table:    "activities",
+		idFormat: "a7abb000-0000-4000-8000-%012d",
+		keys: append([]string{keyMinAge, keyMaxAge, keyMinutes, keyDifficulty},
+			inLanguages(keyTitle, "main_idea", "description", "easier", "harder", "goal")...),
+		unique: inLanguages(keyTitle, "description"),
+	},
+	kindTip: {
+		table:    "tips",
+		idFormat: "a7abb100-0000-4000-8000-%012d",
+		keys:     append([]string{"source", keyLink}, inLanguages("text")...),
+		optional: []string{"source", keyLink},
+		unique:   inLanguages("text"),
+	},
+	kindRead: {
+		table:    "articles",
+		idFormat: "a7abb200-0000-4000-8000-%012d",
+		keys:     append([]string{"access", keyLink}, inLanguages(keyTitle, "body", "linked_word")...),
+		optional: append([]string{"access", keyLink}, inLanguages("linked_word")...),
+		unique:   inLanguages(keyTitle, "body"),
+	},
+}
+
+func inLanguages(names ...string) []string {
+	var keys []string
+	for _, n := range names {
+		keys = append(keys, n+"_uz", n+"_ru", n+"_en")
+	}
+
+	return keys
+}
+
+// tag is where a tip or read goes in the app. The page does not say it, so whoever runs the import
+// decides (seeds/figma/tags.json, by Figma id).
+type tag struct {
+	Goal  string `json:"goal,omitempty"`  // goals.name_en, reads only
+	Topic string `json:"topic,omitempty"` // topics.name_en
+}
+
+// lookup holds the names the page's items are matched to.
+type lookup struct {
+	goals map[string]string // goal on the page -> goals.name_en
+	tags  map[string]tag
+}
 
 var difficulties = map[string]string{
 	"Oson":     domain.DifficultyEasy,
@@ -46,9 +103,10 @@ var difficulties = map[string]string{
 	"Qiyin":    domain.DifficultyDifficult,
 }
 
-// version is one activity: one age version inside a day block of the page.
-type version struct {
+// item is one activity (one age version of a day block), tip or short read.
+type item struct {
 	FigmaID string            `json:"figma_id"`
+	Kind    string            `json:"kind"`
 	ID      string            `json:"id,omitempty"`
 	Block   string            `json:"block,omitempty"`
 	Version string            `json:"version,omitempty"`
@@ -57,9 +115,22 @@ type version struct {
 	Fields  map[string]string `json:"fields,omitempty"`
 }
 
-func (v version) label() string { return fmt.Sprintf("%s, %s (%s)", v.Block, v.Version, v.FigmaID) }
+func (v item) label() string { return fmt.Sprintf("%s, %s (%s)", v.Block, v.Version, v.FigmaID) }
 
-func (v version) draft() bool { return strings.Contains(strings.ToLower(v.Block+v.Version), "draft") }
+func (v item) draft() bool { return strings.Contains(strings.ToLower(v.Block+v.Version), "draft") }
+
+// name is a short name of the item for reports.
+func (v item) name() string {
+	if t := v.Fields["title_en"]; t != "" {
+		return oneLine(t)
+	}
+
+	const maxLength = 60
+
+	text := []rune(oneLine(v.Fields["text_en"]))
+
+	return string(text[:min(len(text), maxLength)])
+}
 
 type block struct {
 	FigmaID string `json:"figma_id"`
@@ -69,27 +140,27 @@ type block struct {
 
 // export is what read-content.js returned.
 type export struct {
-	Activities []version `json:"activities"`
-	Others     []block   `json:"others"`
+	Items  []item  `json:"items"`
+	Others []block `json:"others"`
 }
 
 // snapshot is what has been imported.
 type snapshot struct {
-	Activities []version `json:"activities"`
-	Others     []block   `json:"others"`
+	Items  []item  `json:"items"`
+	Others []block `json:"others"`
 }
 
 // result is what an import does, and what it had to leave out.
 type result struct {
 	snap     snapshot
-	added    []version
+	added    []item
 	edited   []edit
-	goals    map[string]string
+	names    lookup
 	problems []string
 	notes    []string
 }
 
-type edit struct{ before, after version }
+type edit struct{ before, after item }
 
 func readJSON(path string, v any) error {
 	data, err := os.ReadFile(path) //nolint:gosec // a developer tool, the path is its argument
@@ -119,9 +190,11 @@ func writeJSON(path string, v any) error {
 }
 
 // hashFields is the hash of read-content.js: two 32-bit FNV-1a runs over the UTF-16 units.
-func hashFields(fields map[string]string) string {
-	values := make([]string, len(fieldKeys))
-	for i, k := range fieldKeys {
+func hashFields(kind string, fields map[string]string) string {
+	keys := kinds[kind].keys
+	values := make([]string, len(keys))
+
+	for i, k := range keys {
 		values[i] = fields[k]
 	}
 
@@ -141,8 +214,8 @@ func hashFields(fields map[string]string) string {
 
 // compare reports what differs between the page and the snapshot.
 func compare(snap snapshot, page export) string {
-	known, onPage := map[string]version{}, map[string]bool{}
-	for _, v := range snap.Activities {
+	known, onPage := map[string]item{}, map[string]bool{}
+	for _, v := range snap.Items {
 		known[v.FigmaID] = v
 	}
 
@@ -150,7 +223,7 @@ func compare(snap snapshot, page export) string {
 
 	same := 0
 
-	for _, v := range page.Activities {
+	for _, v := range page.Items {
 		onPage[v.FigmaID] = true
 		old, ok := known[v.FigmaID]
 
@@ -166,9 +239,9 @@ func compare(snap snapshot, page export) string {
 		}
 	}
 
-	for _, v := range snap.Activities {
+	for _, v := range snap.Items {
 		if !onPage[v.FigmaID] {
-			fmt.Fprintf(&b, "GONE     %s (%s), still in the app\n", v.Fields["title_en"], v.FigmaID)
+			fmt.Fprintf(&b, "GONE     %s (%s), still in the app\n", v.name(), v.FigmaID)
 		}
 	}
 
@@ -179,24 +252,24 @@ func compare(snap snapshot, page export) string {
 
 	for _, o := range page.Others {
 		if hash, ok := seen[o.FigmaID]; !ok {
-			fmt.Fprintf(&b, "OTHER    %s (%s) is new, not an activity\n", o.Name, o.FigmaID)
+			fmt.Fprintf(&b, "OTHER    %s (%s) is new, not imported\n", o.Name, o.FigmaID)
 		} else if hash != o.Hash {
-			fmt.Fprintf(&b, "OTHER    %s (%s) was edited, not an activity\n", o.Name, o.FigmaID)
+			fmt.Fprintf(&b, "OTHER    %s (%s) was edited, not imported\n", o.Name, o.FigmaID)
 		}
 	}
 
-	fmt.Fprintf(&b, "%d activities unchanged\n", same)
+	fmt.Fprintf(&b, "%d items unchanged\n", same)
 
 	return b.String()
 }
 
-// plan checks the exported activities and sorts them into additions and edits. An activity with a
+// plan checks the exported items and sorts them into additions and edits. An item with a
 // problem is left out, so it shows up again in the next check.
-func plan(snap snapshot, page export, goals map[string]string) result {
-	res := result{snap: snap, goals: goals}
-	res.snap.Activities = append([]version(nil), snap.Activities...)
+func plan(snap snapshot, page export, names lookup) result {
+	res := result{snap: snap, names: names}
+	res.snap.Items = append([]item(nil), snap.Items...)
 
-	for _, v := range page.Activities {
+	for _, v := range page.Items {
 		if v.draft() {
 			res.notes = append(res.notes, v.label()+": marked as a draft, skipped")
 
@@ -205,17 +278,17 @@ func plan(snap snapshot, page export, goals map[string]string) result {
 
 		at := -1
 
-		for i, s := range res.snap.Activities {
+		for i, s := range res.snap.Items {
 			if s.FigmaID == v.FigmaID {
 				at = i
 			}
 		}
 
-		if at >= 0 && res.snap.Activities[at].Hash == v.Hash {
+		if at >= 0 && res.snap.Items[at].Hash == v.Hash {
 			continue
 		}
 
-		if problems := validate(v, res.snap.Activities, goals); len(problems) > 0 {
+		if problems := validate(v, res.snap.Items, names); len(problems) > 0 {
 			for _, p := range problems {
 				res.problems = append(res.problems, v.label()+": "+p)
 			}
@@ -227,53 +300,60 @@ func plan(snap snapshot, page export, goals map[string]string) result {
 			res.notes = append(res.notes, v.label()+": "+note)
 		}
 
-		stored := version{FigmaID: v.FigmaID, Hash: v.Hash, Fields: map[string]string{}}
-		for _, k := range fieldKeys {
+		stored := item{FigmaID: v.FigmaID, Kind: v.Kind, Hash: v.Hash, Fields: map[string]string{}}
+		for _, k := range kinds[v.Kind].keys {
 			stored.Fields[k] = v.Fields[k]
 		}
 
 		if at < 0 {
-			stored.ID = nextID(res.snap.Activities)
+			stored.ID = nextID(v.Kind, res.snap.Items)
 			res.added = append(res.added, stored)
-			res.snap.Activities = append(res.snap.Activities, stored)
+			res.snap.Items = append(res.snap.Items, stored)
 
 			continue
 		}
 
-		stored.ID = res.snap.Activities[at].ID
-		res.edited = append(res.edited, edit{before: res.snap.Activities[at], after: stored})
-		res.snap.Activities[at] = stored
+		stored.ID = res.snap.Items[at].ID
+		res.edited = append(res.edited, edit{before: res.snap.Items[at], after: stored})
+		res.snap.Items[at] = stored
 	}
 
 	return res
 }
 
-func nextID(imported []version) string {
+func nextID(kind string, imported []item) string {
 	last := 0
 
 	for _, v := range imported {
-		if n, err := strconv.Atoi(v.ID[strings.LastIndex(v.ID, "-")+1:]); err == nil && n > last {
+		if n, err := strconv.Atoi(v.ID[strings.LastIndex(v.ID, "-")+1:]); err == nil && v.Kind == kind && n > last {
 			last = n
 		}
 	}
 
-	return fmt.Sprintf(idFormat, last+1)
+	return fmt.Sprintf(kinds[kind].idFormat, last+1)
 }
 
-// validate returns what keeps an activity from going into the app.
-func validate(v version, imported []version, goals map[string]string) []string {
-	if hashFields(v.Fields) != v.Hash {
+// validate returns what keeps an item from going into the app.
+func validate(v item, imported []item, names lookup) []string {
+	spec, ok := kinds[v.Kind]
+	if !ok {
+		return []string{fmt.Sprintf("unknown kind %q", v.Kind)}
+	}
+
+	if hashFields(v.Kind, v.Fields) != v.Hash {
 		return []string{"the copied text differs from Figma (hash mismatch); export it again"}
 	}
 
 	var problems []string
 
-	for _, k := range fieldKeys {
+	for _, k := range spec.keys {
 		value := v.Fields[k]
 
 		switch {
 		case value == "":
-			problems = append(problems, k+" is empty")
+			if !slices.Contains(spec.optional, k) {
+				problems = append(problems, k+" is empty")
+			}
 		case strings.Contains(value, secondText):
 			problems = append(problems, k+" holds two texts")
 		case strings.HasSuffix(k, "_ru") && !hasCyrillic(value):
@@ -287,24 +367,31 @@ func validate(v version, imported []version, goals map[string]string) []string {
 		problems = append(problems, fmt.Sprintf("texts outside any known field: %q", v.Extra))
 	}
 
-	if v.Fields[keyDifficulty] != "" && difficulties[v.Fields[keyDifficulty]] == "" {
-		problems = append(problems, fmt.Sprintf("unknown difficulty %q", v.Fields[keyDifficulty]))
+	switch v.Kind {
+	case kindActivity:
+		problems = append(problems, validateActivity(v, names.goals)...)
+	case kindTip:
+		problems = append(problems, validateTip(v, names.tags[v.FigmaID])...)
+	case kindRead:
+		if names.tags[v.FigmaID].Goal == "" {
+			problems = append(problems, "no goal chosen in seeds/figma/tags.json")
+		}
 	}
 
-	if g := v.Fields[keyGoal]; g != "" && goals[g] == "" {
-		problems = append(problems, fmt.Sprintf("goal %q has no matching goal in the app (seeds/figma/goals.json)", g))
-	}
+	return append(problems, validateUnique(v, imported, spec.unique)...)
+}
 
-	problems = append(problems, validateNumbers(v)...)
+func validateUnique(v item, imported []item, keys []string) []string {
+	var problems []string
 
 	for _, other := range imported {
-		if other.FigmaID == v.FigmaID {
+		if other.FigmaID == v.FigmaID || other.Kind != v.Kind {
 			continue
 		}
 
-		for _, k := range []string{"title_uz", "title_ru", "title_en", "description_uz", "description_ru", "description_en"} {
+		for _, k := range keys {
 			if v.Fields[k] != "" && v.Fields[k] == other.Fields[k] {
-				problems = append(problems, fmt.Sprintf("%s is the same as in %q", k, other.Fields["title_en"]))
+				problems = append(problems, fmt.Sprintf("%s is the same as in %q", k, other.name()))
 			}
 		}
 	}
@@ -312,7 +399,37 @@ func validate(v version, imported []version, goals map[string]string) []string {
 	return problems
 }
 
-func validateNumbers(v version) []string {
+func validateActivity(v item, goals map[string]string) []string {
+	var problems []string
+
+	if d := v.Fields[keyDifficulty]; d != "" && difficulties[d] == "" {
+		problems = append(problems, fmt.Sprintf("unknown difficulty %q", d))
+	}
+
+	if g := v.Fields[keyGoal]; g != "" && goals[g] == "" {
+		problems = append(problems, fmt.Sprintf("goal %q has no matching goal in the app (seeds/figma/goals.json)", g))
+	}
+
+	return append(problems, validateNumbers(v)...)
+}
+
+func validateTip(v item, t tag) []string {
+	var problems []string
+
+	if t.Topic == "" {
+		problems = append(problems, "no topic chosen in seeds/figma/tags.json")
+	}
+
+	for _, k := range inLanguages("text") {
+		if n := utf8.RuneCountInString(v.Fields[k]); n > domain.MaxTipTextLength {
+			problems = append(problems, fmt.Sprintf("%s has %d characters, at most %d fit", k, n, domain.MaxTipTextLength))
+		}
+	}
+
+	return problems
+}
+
+func validateNumbers(v item) []string {
 	var problems []string
 
 	number := func(key string) int {
@@ -349,11 +466,11 @@ func (r result) report() string {
 	var b strings.Builder
 
 	for _, v := range r.added {
-		fmt.Fprintf(&b, "ADD      %s: %s, ages %s-%s\n", v.ID, v.Fields["title_en"], v.Fields[keyMinAge], v.Fields[keyMaxAge])
+		fmt.Fprintf(&b, "ADD      %s %s: %s\n", v.Kind, v.ID, v.name())
 	}
 
 	for _, e := range r.edited {
-		fmt.Fprintf(&b, "EDIT     %s: %s (%s)\n", e.after.ID, e.after.Fields["title_en"], strings.Join(changedKeys(e), ", "))
+		fmt.Fprintf(&b, "EDIT     %s %s: %s (%s)\n", e.after.Kind, e.after.ID, e.after.name(), strings.Join(changedKeys(e), ", "))
 	}
 
 	for _, p := range r.problems {
@@ -370,7 +487,7 @@ func (r result) report() string {
 func changedKeys(e edit) []string {
 	var keys []string
 
-	for _, k := range fieldKeys {
+	for _, k := range kinds[e.after.Kind].keys {
 		if e.before.Fields[k] != e.after.Fields[k] {
 			keys = append(keys, k)
 		}
