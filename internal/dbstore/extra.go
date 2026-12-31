@@ -93,7 +93,8 @@ func (r *extraRepo) Replace(ctx context.Context, childID string, day time.Time, 
 }
 
 // Pick returns a published activity serving one of p.GoalIDs (any goal when empty) within p.Age
-// (see planRepo.Pick for children older than MaxChildAge) and not in p.ExcludeIDs. With p.Difficulty only activities of that level match; otherwise normal
+// (see planRepo.Pick for children older than MaxChildAge) and not in p.ExcludeIDs.
+// With p.Difficulty only activities of that level match; otherwise normal
 // ones come first. Then those sharing more of p.GoalIDs, the ones the child never did, the one
 // done longest ago, and a per-child, per-day order. No match is errs.ErrNoExtra.
 func (r *extraRepo) Pick(ctx context.Context, p domain.ExtraPick, day time.Time) (domain.Activity, error) {
