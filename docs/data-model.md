@@ -605,8 +605,9 @@ The page also has things the table has no column for, which are not stored: the 
 Pro per day (days 4, 5 and 7 are Pro there; every activity here is open to all) and the printable
 sheet mark ("Chop etish"). The page has no photos, so `photo_id` is `NULL`.
 
-`000031_figma_content` added 7 tips and 7 articles from the same page and
-`000032_remove_figma_content` removed them again the same day, so neither leaves any rows.
+`000031_figma_content` adds more of the same page: 7 published tips (ids `a7abb100-...`) and 7
+published articles (ids `a7abb200-...`, `source = 'arabboy'`, goal Emotions), for ages 2-6. The page
+gives no topics, so they were chosen by hand. The source links of the page have no column.
 
 ### Sample content (`000024_sample_content`)
 
