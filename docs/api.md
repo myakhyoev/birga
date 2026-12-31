@@ -1642,7 +1642,7 @@ Deleted goals are never returned, so `deleted_at` is not part of the object.
 | `harder_uz`, `harder_ru`, `harder_en` | string | the "Qiyinroq" variant; `""` when there is none. The API always returns both; the app shows them to Pro users and a locked box to the others |
 | `difficulty` | string | `easy`, `normal` or `difficult` ("Osonroq", "Odatdagi", "Qiyinroq"); see [Difficulty switch](#difficulty-switch) |
 | `source` | string | `test`, `admin`, `harvard`, `ai` or `arabboy`; see [Content source](#content-source) |
-| `photo_id` | UUID string or `null` | the activity's picture (card and activity page); `null` without one, then the app shows its own placeholder. The starter activities get theirs from [seed photos](operations.md#seed-photos) |
+| `photo_id` | UUID string or `null` | the activity's picture (card and activity page); `null` without one, then the app shows its own placeholder. The starter activities and Arabboy's activities get theirs from [seed photos](operations.md#seed-photos) |
 | `photo_url` | string or `null` | `/v1/media/{photo_id}`, see [Showing an image](#showing-an-image); `null` without a picture |
 | `goal_ids` | array of UUID strings | the [goals](#goals) the activity serves; normally 1 to 5, empty only if its goals were deleted |
 | `min_age`, `max_age` | int | years, inclusive |

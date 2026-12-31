@@ -630,7 +630,7 @@ something to show. Real content is made in the dashboard; edit or delete the sam
 
 Not a migration: after the migrations, every deploy runs `birga_backend seed-photos seeds/photos`,
 which uploads the starter pictures to S3 (one `media` row each) and sets `photo_id` on the
-starter activities (matched by `title_uz`), the sample articles and the sample videos (matched
+starter activities and Arabboy's activities (matched by `title_uz`), the sample articles and the sample videos (matched
 by id) that have no picture yet. A picture an admin chose is never replaced, and a row that
 already has one is skipped, so running it again adds nothing. See
 [operations.md, "Seed photos"](operations.md#seed-photos).
