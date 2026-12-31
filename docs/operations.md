@@ -105,6 +105,11 @@ article and sample video (`000024_sample_content`) has a generated photo in `see
 (Uzbek family scenes, made with Figma's image generator in the Figma file "Birga content
 photos", `LU3cVmnWzBZXRVqtjXn10i`, 2026-11-11).
 
+Arabboy's 21 activities (`000030_arabboy_activities`) have theirs in
+`seeds/photos/activities/arabboy-01.jpg` to `arabboy-21.jpg`, numbered in the order of the source
+page (day by day, ages 2-3, 4-6, 7-10). These are illustrations, not photos: since 2026-12-31
+Figma's image generator draws scenes with children, whichever model or prompt is used.
+
 - `seeds/photos/sources.tsv` lists them, tab separated: kind (`activity`, `article`, `post`), key
   (an activity's `title_uz`, an article or post id), file, and the URL it was generated at.
 - Adding a photo: generate it, add a line, push to a branch. The cloud sessions cannot reach
