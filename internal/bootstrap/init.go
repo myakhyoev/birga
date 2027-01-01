@@ -58,6 +58,7 @@ import (
 	postupdater "gitlab.com/loyihalar/birga/backend/internal/usecases/post_updater"
 	proplan "gitlab.com/loyihalar/birga/backend/internal/usecases/pro_plan"
 	profileupdater "gitlab.com/loyihalar/birga/backend/internal/usecases/profile_updater"
+	ratinglister "gitlab.com/loyihalar/birga/backend/internal/usecases/rating_lister"
 	streakgetter "gitlab.com/loyihalar/birga/backend/internal/usecases/streak_getter"
 	tipmanager "gitlab.com/loyihalar/birga/backend/internal/usecases/tip_manager"
 	todaylist "gitlab.com/loyihalar/birga/backend/internal/usecases/today_list"
@@ -247,6 +248,7 @@ type useCases struct {
 	activityGetter  *activitygetter.UseCase
 	activityUpdater *activityupdater.UseCase
 	activityDeleter *activitydeleter.UseCase
+	ratingLister    *ratinglister.UseCase
 
 	goalCreator *goalcreator.UseCase
 	goalLister  *goallister.UseCase
@@ -340,6 +342,7 @@ func buildUseCases(l *zap.Logger, cfg config.Application, store *dbstore.DBStore
 		activityGetter:  activitygetter.New(l.Named("usecase.activity_getter"), store.Activity()),
 		activityUpdater: activityupdater.New(l.Named("usecase.activity_updater"), store.Activity(), store.Goal()),
 		activityDeleter: activitydeleter.New(l.Named("usecase.activity_deleter"), store.Activity()),
+		ratingLister:    ratinglister.New(l.Named("usecase.rating_lister"), store.Completion()),
 
 		goalCreator: goalcreator.New(l.Named("usecase.goal_creator"), store.Goal()),
 		goalLister:  goallister.New(l.Named("usecase.goal_lister"), store.Goal()),
@@ -428,6 +431,7 @@ func initREST(l *zap.Logger, cfg config.Application, health pinger, ucs *useCase
 		rest.ActivityEditUseCases{
 			Updater: ucs.activityUpdater,
 			Deleter: ucs.activityDeleter,
+			Ratings: ucs.ratingLister,
 		},
 		rest.GoalUseCases{
 			Creator: ucs.goalCreator,

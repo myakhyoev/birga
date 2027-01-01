@@ -23,21 +23,24 @@ type dbCompletion struct {
 	UserID      *string   `db:"user_id"`
 	CompletedOn time.Time `db:"completed_on"`
 	Note        *string   `db:"note"`
+	Rating      *float64  `db:"rating"`
 	CreatedAt   time.Time `db:"created_at"`
 }
 
-const completionColumns = `id, child_id, activity_id, user_id, completed_on, note, created_at`
+const completionColumns = `id, child_id, activity_id, user_id, completed_on, note, rating::float8 AS rating, created_at`
 
 // Create records a completion. If the child already did this activity on that day, the existing row
-// is returned, with its note replaced when c.Note is set, and created reports false.
+// is returned, with its note and rating each replaced when set in c, and created reports false.
 func (r *completionRepo) Create(ctx context.Context, c domain.Completion) (domain.Completion, bool, error) {
 	l := logger.FromCtx(ctx, "completionRepo.Create").With(zap.String("child_id", c.ChildID))
 
 	q := `
-		INSERT INTO activity_completions (child_id, activity_id, user_id, completed_on, note)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO activity_completions (child_id, activity_id, user_id, completed_on, note, rating, rated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $6::numeric IS NOT NULL THEN NOW() END)
 		ON CONFLICT (child_id, activity_id, completed_on)
-		DO UPDATE SET note = COALESCE(EXCLUDED.note, activity_completions.note)
+		DO UPDATE SET note = COALESCE(EXCLUDED.note, activity_completions.note),
+			rating = COALESCE(EXCLUDED.rating, activity_completions.rating),
+			rated_at = COALESCE(EXCLUDED.rated_at, activity_completions.rated_at)
 		RETURNING ` + completionColumns + `, (xmax = 0) AS created`
 
 	var (
@@ -46,8 +49,9 @@ func (r *completionRepo) Create(ctx context.Context, c domain.Completion) (domai
 	)
 
 	err := r.store.sqlClientByCtx(ctx).QueryRow(ctx, q,
-		c.ChildID, c.ActivityID, c.UserID, c.CompletedOn.Format(time.DateOnly), c.Note,
-	).Scan(&row.ID, &row.ChildID, &row.ActivityID, &row.UserID, &row.CompletedOn, &row.Note, &row.CreatedAt, &created)
+		c.ChildID, c.ActivityID, c.UserID, c.CompletedOn.Format(time.DateOnly), c.Note, c.Rating,
+	).Scan(&row.ID, &row.ChildID, &row.ActivityID, &row.UserID, &row.CompletedOn, &row.Note, &row.Rating,
+		&row.CreatedAt, &created)
 	if err != nil {
 		l.Error("sqlClient.QueryRow", zap.Error(err))
 
@@ -103,6 +107,7 @@ func (c dbCompletion) toDomain() domain.Completion {
 		UserID:      c.UserID,
 		CompletedOn: c.CompletedOn,
 		Note:        c.Note,
+		Rating:      c.Rating,
 		CreatedAt:   c.CreatedAt,
 	}
 }

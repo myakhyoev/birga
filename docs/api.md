@@ -153,6 +153,11 @@ curl 'localhost:8080/v1/activities?age=4&goal_id='$GOAL'&limit=10'
 | GET | `/v1/admin/activities/{id}` | one activity, including unpublished |
 | PATCH | `/v1/admin/activities/{id}` | change some fields, including publishing or unpublishing |
 | DELETE | `/v1/admin/activities/{id}` | soft-delete an activity |
+| GET | `/v1/admin/ratings` | the star ratings users gave, see [Ratings](#ratings-admin) |
+
+The two admin GET endpoints add two fields to the [activity object](#activity-object):
+`rating_avg` (average stars rounded to two decimals, `null` when nobody rated the activity) and
+`rating_count` (int). Create and update responses and the public endpoints do not have them.
 
 The admin list takes the public list's `age`, `goal_id`, `q`, `difficulty`, `limit` and `offset`, and also
 `status`: `published` (only published activities), `draft` (only unpublished ones) or omitted
@@ -239,6 +244,31 @@ curl -X PATCH localhost:8080/v1/admin/activities/$ID \
 Delete sets `deleted_at`. The activity then disappears from every list, get and
 recommendation, and a second delete is 404. Completions that point at it are kept, so a
 child's history and streak do not change. There is no undelete endpoint.
+
+### Ratings (admin)
+
+`GET /v1/admin/ratings` lists the star ratings parents gave to activities they finished (sent with
+[Complete](#complete)), newest `rated_at` first, in the [Pagination](#pagination) shape.
+
+| Param | Type | Rules |
+|---|---|---|
+| `activity_id` | UUID string | only ratings of this activity; not a UUID is 422, an activity nobody rated gives an empty list |
+| `q` | string | matches ratings whose activity title (any language), user name or username contains the text, ignoring case; trimmed, at most 100 characters (422) |
+| `limit`, `offset` | int | see [Pagination](#pagination) |
+
+Each item:
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID string | the completion the rating belongs to |
+| `rating` | number | 1 to 5 in steps of 0.5 |
+| `activity_id` | UUID string | may point at a deleted activity; its ratings stay listed |
+| `activity_title_uz`, `activity_title_ru`, `activity_title_en` | string | |
+| `user_id`, `user_name`, `username` | string or `null` | who marked the activity done; all `null` when that user was deleted, the last two also when not filled in |
+| `completed_on` | date `YYYY-MM-DD` | day in Uzbekistan time |
+| `rated_at` | RFC 3339 timestamp | when the current rating was given |
+
+The child is not part of the item.
 
 ### Articles (admin)
 
@@ -778,7 +808,7 @@ child: a parent with three children has three plans and three streaks.
 | Method | Path | Description |
 |---|---|---|
 | GET | `/v1/children/{id}/recommendation` | today's plan activity for the child |
-| POST | `/v1/children/{id}/completions` | mark an activity done today, with an optional reflection note |
+| POST | `/v1/children/{id}/completions` | mark an activity done today, with an optional star rating (and reflection note) |
 | GET | `/v1/children/{id}/completions` | the child's completions, newest first (paged) |
 | GET | `/v1/children/{id}/streak` | streak and progress counters |
 | GET | `/v1/children/{id}/streak/days` | the streak calendar: done and missed days |
@@ -895,14 +925,19 @@ curl -H "Authorization: Bearer $TOKEN" localhost:8080/v1/children/$CHILD/recomme
 #### Complete
 
 ```json
-{"activity_id": "7b0c1f1e-2d7a-4d8e-9a55-0f4a0d7f9c11", "note": "Qizil rangni birinchi topdi"}
+{"activity_id": "7b0c1f1e-2d7a-4d8e-9a55-0f4a0d7f9c11", "rating": 4.5}
 ```
 
 - `activity_id` must be a UUID (422) of a published, non-deleted activity (404).
-- `note` is the caregiver's optional reflection: trimmed, blank means none, at most 1000
+- `rating` is the caregiver's optional star rating of the activity: a number from 1 to 5 in steps
+  of 0.5 (422 `rating must be between 1 and 5 in steps of 0.5`; a string is 400). Omitted or
+  `null` means not rated. It replaces the written reflection in the app.
+- `note` is the caregiver's optional reflection, still accepted for installed app versions that
+  send it: trimmed, blank means none, at most 1000
   characters (422).
 - The completion is for today. Sending the same activity again on the same day returns the
-  existing completion, replacing its note when a new one is sent; it is never counted twice.
+  existing completion, replacing its rating or note when a new one is sent (an omitted one is
+  kept); it is never counted twice.
 - When the activity is the child's plan day open today, that day is marked done and counts
   toward the child's streak; `plan_day` in the response names the day (1 to 7). Any other
   activity (from the catalogue, or a later plan day ahead of time) only goes into the history:
@@ -1706,5 +1741,6 @@ Soft-deleted posts are never returned.
 | `user_id` | UUID string or `null` | the parent who marked it; `null` if that user was hard-deleted |
 | `completed_on` | date `YYYY-MM-DD` | day in Uzbekistan time |
 | `note` | string or `null` | caregiver's reflection |
+| `rating` | number or `null` | caregiver's stars for the activity, 1 to 5 in steps of 0.5; `null` when not rated |
 | `created_at` | RFC 3339 timestamp | first time it was marked that day |
 | `plan_day` | int or `null` | only in the `POST .../completions` response: the plan day (1 to 7) this completion did, `null` when it did not count for the plan |

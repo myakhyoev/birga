@@ -52,10 +52,17 @@ type activityDeleter interface {
 	Execute(ctx context.Context, id string) error
 }
 
-// ActivityEditUseCases groups the use cases behind PATCH and DELETE /v1/admin/activities/{id}.
+type ratingLister interface {
+	Execute(ctx context.Context, f domain.RatingFilter) ([]domain.Rating, int, error)
+	Summaries(ctx context.Context, activityIDs []string) (map[string]domain.RatingSummary, error)
+}
+
+// ActivityEditUseCases groups the use cases behind PATCH and DELETE /v1/admin/activities/{id} and the
+// admin's view of the activity ratings.
 type ActivityEditUseCases struct {
 	Updater activityUpdater
 	Deleter activityDeleter
+	Ratings ratingLister
 }
 
 type goalCreator interface {
@@ -386,6 +393,7 @@ type Server struct {
 	activityGetter  activityGetter
 	activityUpdater activityUpdater
 	activityDeleter activityDeleter
+	ratings         ratingLister
 
 	goalCreator goalCreator
 	goalLister  goalLister
@@ -502,6 +510,7 @@ func New(cfg config.Application,
 		activityGetter:  activityGetter,
 		activityUpdater: activityEdit.Updater,
 		activityDeleter: activityEdit.Deleter,
+		ratings:         activityEdit.Ratings,
 
 		goalCreator: goals.Creator,
 		goalLister:  goals.Lister,

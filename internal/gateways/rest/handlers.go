@@ -163,7 +163,7 @@ func (s *Server) ListActivities() gin.HandlerFunc {
 }
 
 // AdminListActivities godoc swagger
-// @Summary lists all activities, including unpublished
+// @Summary lists all activities, including unpublished, with their average rating
 // @Tags admin
 // @Security AdminKey
 // @Produce json
@@ -175,7 +175,7 @@ func (s *Server) ListActivities() gin.HandlerFunc {
 // @Param source query string false "only activities of this source" Enums(test, admin, harvard, ai, arabboy)
 // @Param limit query int false "page size (default 20, max 100)"
 // @Param offset query int false "offset"
-// @Success 200 {object} rest.R{data=rest.activityListView}
+// @Success 200 {object} rest.R{data=rest.adminActivityListView}
 // @Failure 400 {object} rest.BadRequestResponse
 // @Failure 401 {object} rest.UnauthorizedResponse
 // @Failure 422 {object} rest.UnprocessableContentResponse
@@ -230,6 +230,19 @@ func (s *Server) listActivities(publishedOnly bool) gin.HandlerFunc {
 			return
 		}
 
+		if !publishedOnly {
+			views, err := s.adminActivityViews(c, items)
+			if err != nil {
+				Return(c, nil, err)
+
+				return
+			}
+
+			Return(c, adminActivityListView{Items: views, Total: total, Limit: limit, Offset: offset}, nil)
+
+			return
+		}
+
 		views := make([]activityView, 0, len(items))
 		for i := range items {
 			views = append(views, toActivityView(items[i]))
@@ -254,12 +267,12 @@ func (s *Server) GetActivity() gin.HandlerFunc {
 }
 
 // AdminGetActivity godoc swagger
-// @Summary returns an activity, including unpublished
+// @Summary returns an activity, including unpublished, with its average rating
 // @Tags admin
 // @Security AdminKey
 // @Produce json
 // @Param id path string true "activity id (UUID)"
-// @Success 200 {object} rest.R{data=rest.activityView}
+// @Success 200 {object} rest.R{data=rest.adminActivityView}
 // @Failure 400 {object} rest.BadRequestResponse
 // @Failure 401 {object} rest.UnauthorizedResponse
 // @Failure 404 {object} rest.NotFoundResponse
@@ -281,6 +294,19 @@ func (s *Server) getActivity(includeUnpublished bool) gin.HandlerFunc {
 		a, err := s.activityGetter.Execute(c.Request.Context(), id, includeUnpublished)
 		if err != nil {
 			Return(c, nil, err)
+
+			return
+		}
+
+		if includeUnpublished {
+			views, err := s.adminActivityViews(c, []domain.Activity{a})
+			if err != nil {
+				Return(c, nil, err)
+
+				return
+			}
+
+			Return(c, views[0], nil)
 
 			return
 		}

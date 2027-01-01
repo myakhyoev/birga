@@ -80,15 +80,16 @@ type deps struct {
 	tips    *fakeTips
 	today   *fakeToday
 	stones  *fakeMilestones
+	ratings *fakeRatings
 }
 
 func newTestServer(adminKey string) (*Server, *deps) {
 	gin.SetMode(gin.TestMode)
 
 	d := &deps{health: &fakeHealth{}, creator: &fakeCreator{}, lister: &fakeLister{}, getter: &fakeGetter{}, users: &fakeUsers{}, otp: &fakeOTPSender{}, media: &fakeMedia{}, auth: &fakeAuth{},
-		edit: &fakeActivityEdit{}, kids: &fakeChildActivities{}, me: &fakeMe{}, goals: &fakeGoals{}, arts: &fakeArticles{}, posts: &fakePosts{}, tips: &fakeTips{}, today: &fakeToday{}, stones: &fakeMilestones{}}
+		edit: &fakeActivityEdit{}, kids: &fakeChildActivities{}, me: &fakeMe{}, goals: &fakeGoals{}, arts: &fakeArticles{}, posts: &fakePosts{}, tips: &fakeTips{}, today: &fakeToday{}, stones: &fakeMilestones{}, ratings: &fakeRatings{}}
 	s := New(config.Application{AdminAPIKey: adminKey}, nil, d.health, d.creator, d.lister, d.getter,
-		ActivityEditUseCases{Updater: d.edit, Deleter: activityDeleterFunc(d.edit.delete)},
+		ActivityEditUseCases{Updater: d.edit, Deleter: activityDeleterFunc(d.edit.delete), Ratings: d.ratings},
 		GoalUseCases{
 			Creator: goalCreatorFunc(d.goals.create),
 			Lister:  goalListerFunc(d.goals.list),

@@ -39,7 +39,7 @@ func (f *fakeChildActivities) record(req completionrecorder.Request) (domain.Com
 	day := 2
 
 	return domain.Completion{ID: testID, ChildID: req.ChildID, ActivityID: req.ActivityID,
-		CompletedOn: time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC), Note: req.Note, PlanDay: &day}, f.err
+		CompletedOn: time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC), Note: req.Note, Rating: req.Rating, PlanDay: &day}, f.err
 }
 
 func (f *fakeChildActivities) list(userID string, fl domain.CompletionFilter) ([]domain.Completion, int, error) {
@@ -190,17 +190,18 @@ func TestCompleteActivity(t *testing.T) {
 	s, d := newTestServer("")
 	path := "/v1/children/" + testChildID + "/completions"
 
-	code, r := do(t, s, http.MethodPost, path, `{"activity_id":"`+testID+`","note":"zo'r"}`, bearer)
+	code, r := do(t, s, http.MethodPost, path, `{"activity_id":"`+testID+`","note":"zo'r","rating":4.5}`, bearer)
 	if code != http.StatusOK {
 		t.Fatalf("got %d %+v", code, r)
 	}
 
 	got := d.kids.gotRecord
-	if got.UserID != testUserID || got.ChildID != testChildID || got.ActivityID != testID || got.Note == nil || *got.Note != "zo'r" {
+	if got.UserID != testUserID || got.ChildID != testChildID || got.ActivityID != testID || got.Note == nil || *got.Note != "zo'r" ||
+		got.Rating == nil || *got.Rating != 4.5 {
 		t.Fatalf("request not mapped: %+v", got)
 	}
 
-	if data, _ := r.Data.(map[string]any); data["completed_on"] != "2026-10-03" || data["plan_day"] != float64(2) {
+	if data, _ := r.Data.(map[string]any); data["completed_on"] != "2026-10-03" || data["plan_day"] != float64(2) || data["rating"] != 4.5 {
 		t.Fatalf("data = %v", data)
 	}
 

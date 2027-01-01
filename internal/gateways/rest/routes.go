@@ -102,6 +102,7 @@ func (s *Server) endpoints() {
 		admin.GET("/activities/:id", s.AdminGetActivity())
 		admin.PATCH("/activities/:id", s.UpdateActivity())
 		admin.DELETE("/activities/:id", s.DeleteActivity())
+		admin.GET("/ratings", s.ListRatings())
 
 		admin.POST("/articles", s.CreateArticle())
 		admin.GET("/articles", s.AdminListArticles())
