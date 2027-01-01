@@ -9,7 +9,8 @@ const MaxCompletionNoteLength = 1000
 // is UTC+5 all year (no daylight saving), so a fixed zone needs no tzdata.
 var Location = time.FixedZone("UZT", int((5 * time.Hour).Seconds())) //nolint:mnd // UTC+5
 
-// Completion records that a child did an activity on a day, with the caregiver's optional reflection.
+// Completion records that a child did an activity on a day, with the caregiver's optional star
+// rating and reflection.
 type Completion struct {
 	ID          string
 	ChildID     string
@@ -17,6 +18,7 @@ type Completion struct {
 	UserID      *string
 	CompletedOn time.Time // a date: midnight UTC of the local day
 	Note        *string
+	Rating      *float64 // the caregiver's stars for the activity (ValidRating); nil means not rated
 	CreatedAt   time.Time
 	// PlanDay is the day of the child's plan this completion did, nil when it was not the open
 	// plan day (it then stays in the history but does not count toward the streak).

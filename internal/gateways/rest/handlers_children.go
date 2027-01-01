@@ -60,13 +60,16 @@ func (s *Server) RecommendActivity() gin.HandlerFunc {
 type CompleteActivityRequest struct {
 	ActivityID string  `json:"activity_id" example:"7b0c1f1e-2d7a-4d8e-9a55-0f4a0d7f9c11"`
 	Note       *string `json:"note" example:"Qizil rangni birinchi topdi"` // caregiver's reflection, optional
+	// Rating is the caregiver's stars for the activity: 1 to 5 in steps of 0.5, optional.
+	Rating *float64 `json:"rating" example:"4.5" minimum:"1" maximum:"5"`
 }
 
 // CompleteActivity godoc swagger
 // @Summary marks an activity done for a child today
 // @Description - only the child's parents can record (404 otherwise); the activity must be published (404)
 // @Description - the day is the current date in Uzbekistan (UTC+5); repeating the same activity on the same
-// @Description   day returns the existing completion, replacing its note if a new one is sent
+// @Description   day returns the existing completion, replacing its rating or note if a new one is sent
+// @Description - rating is the caregiver's optional star rating of the activity: 1 to 5 in steps of 0.5 (422)
 // @Description - note is the caregiver's optional reflection, at most 1000 characters (422)
 // @Description - when the activity is the plan day open today, that day is marked done and counts
 // @Description   toward the child's streak; plan_day then names it. Any other activity only goes into
@@ -111,6 +114,7 @@ func (s *Server) CompleteActivity() gin.HandlerFunc {
 			ChildID:    childID,
 			ActivityID: req.ActivityID,
 			Note:       req.Note,
+			Rating:     req.Rating,
 			Pro:        currentUserPro(c),
 		})
 		if err != nil {
@@ -284,6 +288,7 @@ type completionView struct {
 	UserID      *string   `json:"user_id" example:"9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d"`
 	CompletedOn string    `json:"completed_on" example:"2026-10-03"`
 	Note        *string   `json:"note" example:"Qizil rangni birinchi topdi"`
+	Rating      *float64  `json:"rating" example:"4.5"` // null when not rated
 	CreatedAt   time.Time `json:"created_at"`
 	// PlanDay is the plan day (1..7) this completion did; null when it did not count for the plan.
 	// Only set on the response of POST /v1/children/{id}/completions.
@@ -314,6 +319,7 @@ func toCompletionView(c domain.Completion) completionView {
 		UserID:      c.UserID,
 		CompletedOn: c.CompletedOn.Format(time.DateOnly),
 		Note:        c.Note,
+		Rating:      c.Rating,
 		CreatedAt:   c.CreatedAt,
 		PlanDay:     c.PlanDay,
 	}

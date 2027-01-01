@@ -40,6 +40,8 @@ type Request struct {
 	ChildID    string
 	ActivityID string
 	Note       *string
+	// Rating is the caregiver's stars for the activity, optional (see domain.ValidRating).
+	Rating *float64
 	// Pro is whether the caller has Birga Pro. Without it only the child's plan day of today can be
 	// recorded (one activity a day on the free plan); other activities are errs.ErrNeedsPro.
 	Pro bool
@@ -63,11 +65,11 @@ func New(l logger.Logger, tx txRunner, children childRepo, activities activityRe
 
 // Execute checks that the child is the caller's and the activity is published, then records the
 // completion for today (Uzbekistan time). Repeating it the same day returns the same completion and
-// replaces the note when a new one is given. A blank note is stored as no note. When the activity
+// replaces the note and the rating when new ones are given. A blank note is stored as no note. When the activity
 // is the open day of the child's plan and no plan day was done today yet, the day is marked done
 // and counts toward the child's streak; Completion.PlanDay then names it. On the free plan
 // (req.Pro false) any other new completion is errs.ErrNeedsPro; repeating today's completion to
-// change its note still works.
+// change its note or rating still works.
 func (uc *UseCase) Execute(ctx context.Context, req Request) (domain.Completion, error) {
 	if req.Note != nil {
 		v := strings.TrimSpace(*req.Note)
@@ -79,6 +81,10 @@ func (uc *UseCase) Execute(ctx context.Context, req Request) (domain.Completion,
 			return domain.Completion{}, errs.Errf(errs.ErrValidation, "note must be at most %d characters",
 				domain.MaxCompletionNoteLength)
 		}
+	}
+
+	if req.Rating != nil && !domain.ValidRating(*req.Rating) {
+		return domain.Completion{}, errs.Errf(errs.ErrValidation, "rating must be between 1 and 5 in steps of 0.5")
 	}
 
 	if _, err := uc.children.GetForParent(ctx, req.ChildID, req.UserID); err != nil {
@@ -111,6 +117,7 @@ func (uc *UseCase) Execute(ctx context.Context, req Request) (domain.Completion,
 			UserID:      &req.UserID,
 			CompletedOn: today,
 			Note:        req.Note,
+			Rating:      req.Rating,
 		})
 		if err != nil {
 			return err

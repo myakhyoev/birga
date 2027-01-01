@@ -131,3 +131,21 @@ func TestExecute_PlanDay(t *testing.T) {
 		t.Fatalf("free plan, not a plan day: %v", err)
 	}
 }
+
+func TestExecute_Rating(t *testing.T) {
+	published := fakeActivities{a: domain.Activity{IsPublished: true}}
+
+	for rating, ok := range map[float64]bool{1: true, 4.5: true, 5: true, 0.5: false, 4.2: false, 5.5: false} {
+		comp := &fakeCompletions{}
+
+		_, err := newUC(fakeChildren{}, published, comp).
+			Execute(context.Background(), Request{ChildID: "c", ActivityID: "a", Rating: &rating, Pro: true})
+		if ok && (err != nil || comp.got.Rating == nil || *comp.got.Rating != rating) {
+			t.Errorf("rating %v: %v %+v", rating, err, comp.got)
+		}
+
+		if !ok && (!errors.Is(err, errs.ErrValidation) || comp.called) {
+			t.Errorf("rating %v should be rejected: %v called=%v", rating, err, comp.called)
+		}
+	}
+}

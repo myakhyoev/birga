@@ -313,7 +313,7 @@
                 "tags": [
                     "admin"
                 ],
-                "summary": "lists all activities, including unpublished",
+                "summary": "lists all activities, including unpublished, with their average rating",
                 "parameters": [
                     {
                         "type": "integer",
@@ -392,7 +392,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/rest.activityListView"
+                                            "$ref": "#/definitions/rest.adminActivityListView"
                                         }
                                     }
                                 }
@@ -512,7 +512,7 @@
                 "tags": [
                     "admin"
                 ],
-                "summary": "returns an activity, including unpublished",
+                "summary": "returns an activity, including unpublished, with its average rating",
                 "parameters": [
                     {
                         "type": "string",
@@ -534,7 +534,7 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/rest.activityView"
+                                            "$ref": "#/definitions/rest.adminActivityView"
                                         }
                                     }
                                 }
@@ -2353,6 +2353,93 @@
                         "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/rest.NotFoundResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/rest.UnprocessableContentResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/rest.InternalServerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/admin/ratings": {
+            "get": {
+                "security": [
+                    {
+                        "AdminKey": []
+                    }
+                ],
+                "description": "- ratings of deleted activities stay listed; user_id, user_name and username are null for a deleted user",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin"
+                ],
+                "summary": "lists the star ratings users gave to finished activities, newest first",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "only ratings of this activity (UUID)",
+                        "name": "activity_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "text the activity title, user name or username contains, ignoring case (at most 100 characters)",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "page size (default 20, max 100)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "offset",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/rest.R"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/rest.ratingListView"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/rest.BadRequestResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/rest.UnauthorizedResponse"
                         }
                     },
                     "422": {
@@ -4325,7 +4412,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "- only the child's parents can record (404 otherwise); the activity must be published (404)\n- the day is the current date in Uzbekistan (UTC+5); repeating the same activity on the same\nday returns the existing completion, replacing its note if a new one is sent\n- note is the caregiver's optional reflection, at most 1000 characters (422)\n- when the activity is the plan day open today, that day is marked done and counts\ntoward the child's streak; plan_day then names it. Any other activity only goes into\nthe history (plan_day null)",
+                "description": "- only the child's parents can record (404 otherwise); the activity must be published (404)\n- the day is the current date in Uzbekistan (UTC+5); repeating the same activity on the same\nday returns the existing completion, replacing its rating or note if a new one is sent\n- rating is the caregiver's optional star rating of the activity: 1 to 5 in steps of 0.5 (422)\n- note is the caregiver's optional reflection, at most 1000 characters (422)\n- when the activity is the plan day open today, that day is marked done and counts\ntoward the child's streak; plan_day then names it. Any other activity only goes into\nthe history (plan_day null)",
                 "consumes": [
                     "application/json"
                 ],
@@ -6968,6 +7055,13 @@
                     "description": "caregiver's reflection, optional",
                     "type": "string",
                     "example": "Qizil rangni birinchi topdi"
+                },
+                "rating": {
+                    "description": "Rating is the caregiver's stars for the activity: 1 to 5 in steps of 0.5, optional.",
+                    "type": "number",
+                    "maximum": 5,
+                    "minimum": 1,
+                    "example": 4.5
                 }
             }
         },
@@ -8515,6 +8609,172 @@
                 }
             }
         },
+        "rest.adminActivityListView": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/rest.adminActivityView"
+                    }
+                },
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 42
+                }
+            }
+        },
+        "rest.adminActivityView": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "description_en": {
+                    "type": "string"
+                },
+                "description_ru": {
+                    "type": "string"
+                },
+                "description_uz": {
+                    "type": "string"
+                },
+                "difficulty": {
+                    "type": "string",
+                    "enum": [
+                        "easy",
+                        "normal",
+                        "difficult"
+                    ],
+                    "example": "normal"
+                },
+                "duration_minutes": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "easier_en": {
+                    "type": "string"
+                },
+                "easier_ru": {
+                    "type": "string"
+                },
+                "easier_uz": {
+                    "type": "string"
+                },
+                "goal_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "2b6f0cc9-0f3e-4b1a-9a7e-5d8c3e2f1a00"
+                    ]
+                },
+                "harder_en": {
+                    "type": "string"
+                },
+                "harder_ru": {
+                    "type": "string"
+                },
+                "harder_uz": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "7b0c1f1e-2d7a-4d8e-9a55-0f4a0d7f9c11"
+                },
+                "is_published": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "main_idea_en": {
+                    "type": "string"
+                },
+                "main_idea_ru": {
+                    "type": "string"
+                },
+                "main_idea_uz": {
+                    "type": "string"
+                },
+                "max_age": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "min_age": {
+                    "type": "integer",
+                    "example": 3
+                },
+                "photo_id": {
+                    "description": "PhotoID is the activity's picture, a media id; null without one.",
+                    "type": "string",
+                    "example": "5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a"
+                },
+                "photo_main_url": {
+                    "description": "PhotoMainURL is the large size (content 1200x600, profile 800x800); null without a photo.",
+                    "type": "string",
+                    "example": "/v1/media/5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a?size=main"
+                },
+                "photo_small_url": {
+                    "description": "PhotoSmallURL is the small square for list rows (content 240x240; a profile photo gives its\n250x250 thumb); null without a photo.",
+                    "type": "string",
+                    "example": "/v1/media/5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a?size=small"
+                },
+                "photo_thumb_url": {
+                    "description": "PhotoThumbURL is the card size (content 400x200, profile 250x250); null without a photo.",
+                    "type": "string",
+                    "example": "/v1/media/5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a?size=thumb"
+                },
+                "photo_url": {
+                    "description": "PhotoURL is where to load the picture from (GET, no token); null without one.",
+                    "type": "string",
+                    "example": "/v1/media/5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a"
+                },
+                "rating_avg": {
+                    "description": "RatingAvg is the average of the stars, rounded to two decimals; null when nobody rated it.",
+                    "type": "number",
+                    "example": 4.25
+                },
+                "rating_count": {
+                    "type": "integer",
+                    "example": 18
+                },
+                "source": {
+                    "description": "Source is where the activity comes from: test, admin, harvard, ai or arabboy.",
+                    "type": "string",
+                    "enum": [
+                        "test",
+                        "admin",
+                        "harvard",
+                        "ai",
+                        "arabboy"
+                    ],
+                    "example": "admin"
+                },
+                "title_en": {
+                    "type": "string",
+                    "example": "Colourful stones"
+                },
+                "title_ru": {
+                    "type": "string",
+                    "example": "Цветные камни"
+                },
+                "title_uz": {
+                    "type": "string",
+                    "example": "Rangli toshlar"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
         "rest.articleListView": {
             "type": "object",
             "properties": {
@@ -8943,6 +9203,11 @@
                     "description": "PlanDay is the plan day (1..7) this completion did; null when it did not count for the plan.\nOnly set on the response of POST /v1/children/{id}/completions.",
                     "type": "integer",
                     "example": 3
+                },
+                "rating": {
+                    "description": "null when not rated",
+                    "type": "number",
+                    "example": 4.5
                 },
                 "user_id": {
                     "type": "string",
@@ -9856,6 +10121,78 @@
                 },
                 "updated_at": {
                     "type": "string"
+                },
+                "username": {
+                    "type": "string",
+                    "example": "dilnoza_95"
+                }
+            }
+        },
+        "rest.ratingListView": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/rest.ratingView"
+                    }
+                },
+                "limit": {
+                    "type": "integer",
+                    "example": 20
+                },
+                "offset": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "total": {
+                    "type": "integer",
+                    "example": 42
+                }
+            }
+        },
+        "rest.ratingView": {
+            "type": "object",
+            "properties": {
+                "activity_id": {
+                    "type": "string",
+                    "example": "7b0c1f1e-2d7a-4d8e-9a55-0f4a0d7f9c11"
+                },
+                "activity_title_en": {
+                    "type": "string",
+                    "example": "Colourful stones"
+                },
+                "activity_title_ru": {
+                    "type": "string",
+                    "example": "Цветные камни"
+                },
+                "activity_title_uz": {
+                    "type": "string",
+                    "example": "Rangli toshlar"
+                },
+                "completed_on": {
+                    "type": "string",
+                    "example": "2027-01-01"
+                },
+                "id": {
+                    "description": "ID is the id of the completion the rating belongs to.",
+                    "type": "string",
+                    "example": "5d2f8a90-1c3b-4e6f-8a7d-9b0c1d2e3f4a"
+                },
+                "rated_at": {
+                    "type": "string"
+                },
+                "rating": {
+                    "type": "number",
+                    "example": 4.5
+                },
+                "user_id": {
+                    "type": "string",
+                    "example": "9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d"
+                },
+                "user_name": {
+                    "type": "string",
+                    "example": "Dilnoza"
                 },
                 "username": {
                     "type": "string",

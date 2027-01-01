@@ -315,9 +315,10 @@ child and linking it to its first parent are two calls; the `child_creator` use 
 
 ### `activity_completions`
 
-One row per activity a child did on a day, with the caregiver's optional reflection. Created
-by `000007_create_activity_completions`. Rows are never updated except for the note, and
-never soft-deleted.
+One row per activity a child did on a day, with the caregiver's optional star rating and
+reflection. Created by `000007_create_activity_completions`; `rating` and `rated_at` added by
+`000032_completion_rating`. Rows are never updated except for the rating and the note, and never
+soft-deleted. Newer app versions ask for a rating in place of the note; older notes are kept.
 
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
@@ -327,23 +328,32 @@ never soft-deleted.
 | `user_id` | `UUID` | yes | | parent who marked it, references `users(id)` `ON DELETE SET NULL` |
 | `completed_on` | `DATE` | no | | calendar day in Uzbekistan time (UTC+5), computed by the application |
 | `note` | `TEXT` | yes | | reflection, at most 1000 characters |
+| `rating` | `NUMERIC(2,1)` | yes | | the caregiver's stars for the activity, 1 to 5 in half-star steps |
+| `rated_at` | `TIMESTAMPTZ` | yes | | when the current rating was given; set exactly when `rating` is |
 | `created_at` | `TIMESTAMPTZ` | no | `NOW()` | first time it was marked that day |
 
 Constraints:
 
 - `activity_completions_note_len_chk`: `char_length(note) <= 1000`
+- `activity_completions_rating_chk`: `rating` is 1 to 5 and a multiple of 0.5
+- `activity_completions_rated_at_chk`: `rating` and `rated_at` are both null or both set
 
 Indexes:
 
 - primary key on `id`
 - `activity_completions_child_activity_day_uniq`, unique on `(child_id, activity_id,
   completed_on)`: an activity counts once per child per day. Inserts use
-  `ON CONFLICT ... DO UPDATE` to return the existing row and replace the note.
+  `ON CONFLICT ... DO UPDATE` to return the existing row and replace the rating or note when a new one is given.
 - `activity_completions_child_day_idx` on `(child_id, completed_on DESC)`, for the streak and
   the history list
+- `activity_completions_rated_at_idx` on `(rated_at DESC)` and
+  `activity_completions_activity_rating_idx` on `(activity_id) INCLUDE (rating)`, both only rated
+  rows, for the admin's ratings list and the average per activity
 
-Repository (`store.Completion()`): `Create` (returns whether a new row was inserted) and `List`
-(one child, paged, newest day first). A completion is history; only the plan days it marks done
+Repository (`store.Completion()`): `Create` (returns whether a new row was inserted), `List`
+(one child, paged, newest day first), `Ratings` (rated rows of all children, paged, newest rating
+first; deleted activities included, deleted users as null) and `RatingSummaries` (average and count
+per activity). A completion is history; only the plan days it marks done
 (`child_plan_days.completed_on`) count toward the streak.
 
 `childRepo.GetForParent(id, userID)` returns a child only when it is active and linked to that
